@@ -135,6 +135,21 @@ sphere(label+' door knob',[x+.23,1,z-d/2-.2],[.07,.07,.07],yellow);
 box(label+' front veranda',[x,0.22,z-d/2-.85],[w*.78,.22,1.5],stone);
 for(const px of [x-w*.34,x+w*.34])cylinder(label+' veranda post',[px,1.5,z-d/2-.85],.14,2.6,white,10);
 box(label+' veranda awning',[x,2.85,z-d/2-.85],[w*.9,.16,1.7],roofColor);
+// Raised plinth, front steps, timber fascia and a second row of facade details.
+box(label+' stone foundation',[x,.18,z],[w+.22,.34,d+.22],stone);
+box(label+' veranda steps',[x,.12,z-d/2-1.35],[w*.42,.24,.62],white);
+box(label+' roof fascia',[x,3.02,z-d/2-.56],[w+1,.18,.12],wood);
+for(const px of [x-w*.28,x+w*.28]){
+ box(label+' front window frame',[px,1.9,z-d/2-.09],[.72,.76,.12],wood);
+ box(label+' front window glass',[px,1.9,z-d/2-.17],[.53,.56,.035],glass);
+ box(label+' window crossbar vertical',[px,1.9,z-d/2-.2],[.045,.58,.04],white);
+ box(label+' window crossbar horizontal',[px,1.9,z-d/2-.2],[.55,.045,.04],white);
+}
+for(let k=0;k<5;k++)box(label+' roof tile seam',[x-w*.42+k*w*.21,3.52,z-d/2-.25],[.045,.035,d*.72],wood);
+for(const px of [x-w*.42,x+w*.42]){
+ const pot=cylinder(label+' veranda clay pot',[px,.38,z-d/2-1.02],.42,.5,red,10);
+ sphere(label+' veranda plant',[px,.82,z-d/2-1.02],[.42,.58,.42],leaf);
+}
 }
 function createTuk(x,z){
 const g=new BABYLON.TransformNode('Sri Lankan three wheeler',scene);
@@ -186,6 +201,18 @@ function makeSurfaceTexture(name,base,tones,kind){
 const grassTexture=makeSurfaceTexture('island grass microtexture','#527b4d',['#355f3b','#6d914e','#9a9b59','#284d34','#c0a66a'],'grass');
 ground.material=grassTexture;ground.receiveShadows=true;shadows.addShadowCaster(ground);
 let beach=box('beach',[0,-.25,69],[190,.35,38],sand);
+const sandTexture=makeSurfaceTexture('fine golden beach sand','#cbb27b',['#e4d09a','#a88f5f','#f0dfb2','#b9a16f'],'sand');
+sand.diffuseTexture=sandTexture.diffuseTexture;sand.specularColor=new BABYLON.Color3(.025,.025,.025);
+for(let i=0;i<46;i++){
+ const x=(Math.random()-.5)*176,z=54+Math.random()*27;
+ const shell=sphere('small beach shell',[x,-.035,z],[.12+Math.random()*.12,.055,.08+Math.random()*.1],i%3?white:yellow);
+ shell.rotation.y=Math.random()*Math.PI;
+}
+for(let i=0;i<18;i++){
+ const x=-84+i*9.8,z=49+Math.sin(i*1.7)*2;
+ const grassTuft=sphere('coastal dune grass',[x,.04,z],[.65,.2,.9],i%2?leaf:grass);
+ grassTuft.rotation.y=i*.7;
+}
 let ocean=BABYLON.MeshBuilder.CreateGround('ocean surface',{width:500,height:180,subdivisions:72,updatable:true},scene);ocean.position.set(0,-.75,115);ocean.material=sea;ocean.receiveShadows=true;
 sea.diffuseColor=hex('#168ba0');sea.specularColor=hex('#b5e7ed');sea.specularPower=96;sea.alpha=.96;
 const oceanBase=ocean.getVerticesData(BABYLON.VertexBuffer.PositionKind).slice(),oceanIndices=ocean.getIndices(),oceanNormals=[];
@@ -209,6 +236,17 @@ const cloudMat=mat('soft coastal cloud','#edf4f0',1,'#b7c8c4');
 for(let i=0;i<12;i++){const x=(Math.random()-.5)*190,z=-95+Math.random()*55,y=23+Math.random()*12;for(let j=0;j<4;j++)sphere('soft cloud bank',[x+(j-1.5)*3,y+Math.random()*1.2,z],[5+Math.random()*2,1.4+Math.random(),3.5],cloudMat);}
 
 for(let i=0;i<60;i++){let x=(Math.random()-.5)*175,z=5+Math.random()*76;if(Math.abs(x)<12&&z<45)continue;createTree(x,z,.7+Math.random()*.7)}
+// Layered tropical undergrowth and flowering shrubs around the fishing settlement.
+const shrubMat=mat('coastal shrub green','#2f7548'),hibiscusMat=mat('hibiscus bloom','#e87983');
+for(let i=0;i<34;i++){
+ const x=(Math.random()-.5)*168,z=8+Math.random()*65;
+ if(Math.abs(x)<13&&z<43)continue;
+ const r=.55+Math.random()*.5;
+ sphere('rounded tropical shrub',[x,.42*r,z],[r,.62*r,r],shrubMat);
+ if(i%3===0){
+  for(let j=0;j<3;j++){const a=j*Math.PI*2/3;sphere('pink hibiscus flower',[x+Math.cos(a)*r*.48,.82*r,z+Math.sin(a)*r*.48],[.16,.08,.16],hibiscusMat);}
+ }
+}
 // Negombo-inspired fishing neighbourhood: homes, market frontage and harbour details
 makeBuilding(-24,12,10,8,white,red,'fishing family home');
 makeBuilding(-40,23,9,7,white,yellow,'coastal provisions shop');
