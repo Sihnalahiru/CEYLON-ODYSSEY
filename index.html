@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071d25">
+<title>CEYLON ODYSSEY — The Island Experience</title>
+<style>
+:root{--gold:#f5c76a;--glass:rgba(5,20,27,.78);--line:rgba(255,255,255,.16);--mint:#91e3c0}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06151c;color:#fff;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+#renderCanvas{width:100%;height:100%;display:block;touch-action:pan-x pan-y;outline:none}
+#loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#174d50,#06151c 68%);transition:opacity .6s}
+.loadbox{text-align:center;padding:30px}.brand{font-size:clamp(28px,6vw,54px);font-weight:900;letter-spacing:.12em;color:var(--gold);text-shadow:0 5px 30px #000}.subtitle{letter-spacing:.28em;font-size:11px;color:#c6e3d8;margin-top:8px}.bar{width:min(280px,70vw);height:4px;background:#ffffff24;margin:26px auto;border-radius:9px;overflow:hidden}.bar i{display:block;width:40%;height:100%;background:var(--gold);animation:load 1.2s infinite alternate}@keyframes load{to{width:100%}}
+#startScreen{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:linear-gradient(90deg,rgba(3,15,20,.92),rgba(3,15,20,.42)),url('https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1800&q=80') center/cover}
+.start-card{width:min(560px,92vw);padding:clamp(22px,5vw,42px);background:rgba(4,18,24,.84);border:1px solid var(--line);backdrop-filter:blur(14px);border-radius:22px;box-shadow:0 25px 90px #0009}
+.kicker{color:var(--mint);font-size:11px;letter-spacing:.25em;font-weight:800}.start-card h1{font-size:clamp(32px,7vw,58px);line-height:.98;margin:12px 0;color:var(--gold)}.start-card p{color:#d2e0df;line-height:1.6}.choices{display:flex;gap:10px;margin:18px 0}.choice{flex:1;padding:13px;border:1px solid var(--line);background:#ffffff0c;color:white;border-radius:12px;cursor:pointer}.choice.active{border-color:var(--gold);background:#f5c76a20;color:var(--gold)}button{font:inherit}
+.primary{width:100%;padding:15px;border:0;border-radius:12px;background:linear-gradient(110deg,#f5c76a,#e99a45);font-weight:900;color:#14252a;letter-spacing:.08em;cursor:pointer}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+.panel{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);border-radius:13px;box-shadow:0 8px 28px #0004}
+#topbar{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#logo{padding:11px 14px;font-weight:900;letter-spacing:.13em;color:var(--gold);font-size:13px}
+#status{padding:10px 13px;font-size:11px;color:#d9e9e4;text-align:right;line-height:1.6}
+#mission{position:absolute;top:83px;left:14px;width:min(285px,calc(100vw - 28px));padding:13px 15px}
+#mission small{color:var(--mint);letter-spacing:.18em;font-size:9px;font-weight:800}#mission strong{display:block;margin:5px 0;font-size:14px}#mission span{font-size:11px;color:#c4d4d1;line-height:1.4}
+#prompt{position:absolute;bottom:105px;left:50%;transform:translateX(-50%);padding:11px 17px;font-size:12px;white-space:nowrap;display:none}
+#bottom{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;gap:10px}
+#actions{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap}
+.action{background:var(--glass);color:white;border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:11px;cursor:pointer;backdrop-filter:blur(10px)}
+.action b{color:var(--gold)}
+#toast{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:15px 22px;display:none;text-align:center;font-weight:800;color:var(--gold);font-size:14px}
+#destinations{position:absolute;right:14px;top:83px;width:185px;padding:12px;pointer-events:auto}
+#destinations small{color:var(--mint);font-size:9px;letter-spacing:.2em;font-weight:800}
+.dest{display:block;width:100%;text-align:left;padding:9px 8px;margin-top:6px;border:1px solid #ffffff18;border-radius:8px;background:#ffffff09;color:#fff;font-size:11px;cursor:pointer}
+.dest:disabled{opacity:.35;cursor:not-allowed}.dest:not(:disabled):hover{border-color:var(--gold)}
+#mobileControls{position:absolute;bottom:95px;left:16px;right:16px;display:none;justify-content:space-between;align-items:end;pointer-events:none}
+#stick{width:116px;height:116px;border-radius:50%;background:#06182088;border:1px solid #ffffff40;position:relative;pointer-events:auto;touch-action:none}
+#nub{width:42px;height:42px;border-radius:50%;background:#f5c76a99;border:1px solid #fff8;position:absolute;left:36px;top:36px}
+#mobileBtns{display:grid;grid-template-columns:repeat(2,56px);gap:8px;pointer-events:auto}
+.mob{height:52px;border-radius:50%;border:1px solid #ffffff55;background:#071d25c9;color:white;font-weight:800}
+#maphint{position:absolute;right:14px;bottom:75px;font-size:10px;color:#d7e4df;text-align:right;max-width:190px}
+@media(max-width:700px){#destinations{top:auto;bottom:170px;right:12px;width:150px;padding:9px}#destinations .dest{padding:7px;font-size:10px}#mission{top:76px;width:190px}#status{font-size:9px}#logo{font-size:11px}#mobileControls{display:flex}#bottom{bottom:10px}#actions{max-width:55%}.action{padding:9px;font-size:10px}#prompt{bottom:225px;font-size:10px}}
+</style>
+</head>
+<body>
+<canvas id="renderCanvas"></canvas>
+<div id="loading"><div class="loadbox"><div class="brand">CEYLON ODYSSEY</div><div class="subtitle">THE ISLAND EXPERIENCE · SRI LANKA</div><div class="bar"><i></i></div><div style="font-size:11px;color:#c3d8d1">Building your island world…</div></div></div>
+<div id="loadError" style="display:none;position:fixed;z-index:30;inset:0;background:#071d25;color:#fff;align-items:center;justify-content:center;padding:28px;text-align:center"><div style="max-width:440px"><div style="font-size:25px;font-weight:900;color:#f5c76a">3D ENGINE NOT READY</div><p id="loadErrorText" style="line-height:1.6;color:#d2e0df">The 3D engine could not start.</p><button onclick="location.reload()" style="padding:13px 22px;border:0;border-radius:10px;background:#f5c76a;font-weight:800">TRY AGAIN</button><p style="font-size:12px;color:#9db5af">On iPhone, use Safari rather than the Facebook in-app browser. Make sure your internet connection is active.</p></div></div>
+<div id="startScreen"><div class="start-card"><div class="kicker">WELCOME TO SRI LANKA</div><h1>YOUR ISLAND.<br>YOUR JOURNEY.</h1><p>Explore coastal villages, taste local food, ride a tuk-tuk and discover the island one destination at a time.</p><div style="font-size:11px;color:#c7d8d3;letter-spacing:.12em">CHOOSE YOUR TRAVELLER</div><div class="choices"><button class="choice active" id="male">♂ MALE</button><button class="choice" id="female">♀ FEMALE</button></div><button class="primary" id="startBtn">START YOUR JOURNEY</button><div style="font-size:10px;color:#9db5af;margin-top:14px">Prototype 0.2 · Single player · Browser & mobile</div></div></div>
+<div id="hud">
+ <div id="topbar"><div id="logo" class="panel">🇱🇰 CEYLON ODYSSEY</div><div id="status" class="panel">NEGOMBO COAST · 08:30 AM<br>EXPLORER LEVEL 01 · 0 / 3 DISCOVERIES</div></div>
+ <div id="mission" class="panel"><small>CURRENT JOURNEY</small><strong id="missionTitle">Discover the fishing village</strong><span id="missionText">Walk to the local food stall and try a taste of Sri Lanka.</span></div>
+ <div id="destinations" class="panel"><small>ISLAND DESTINATIONS</small><button class="dest" id="destNegombo">● Negombo Coast — Open</button><button class="dest" id="destGalle" disabled>🔒 Galle & South Coast</button><button class="dest" id="destElla" disabled>🔒 Ella Highlands</button><button class="dest" id="destYala" disabled>🔒 Yala Safari</button></div>
+ <div id="prompt" class="panel">Press E to interact</div>
+ <div id="toast" class="panel"></div>
+ <div id="mobileControls"><div id="stick"><div id="nub"></div></div><div id="mobileBtns"><button class="mob" id="jumpBtn">↑</button><button class="mob" id="interactBtn">E</button><button class="mob" id="cameraBtn">CAM</button><button class="mob" id="rideBtn">RIDE</button></div></div>
+ <div id="bottom"><div id="actions"><button class="action" id="viewBtn">CAMERA <b>THIRD</b></button><button class="action" id="journalBtn">TRAVEL JOURNAL</button><button class="action" id="soundBtn">SOUND <b>ON</b></button></div><div id="maphint">WASD / ARROWS to move · E to interact<br>Drag screen to look around</div></div>
+</div>
+<script>
+window.__babylonReady = false;
+window.__babylonError = "";
+(function loadBabylon(){
+  const sources = [
+    "https://cdn.babylonjs.com/babylon.js",
+    "https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js",
+    "https://unpkg.com/babylonjs@7.54.3/babylon.js"
+  ];
+  let index = 0;
+  function next(){
+    if(index >= sources.length){
+      window.__babylonError = "The 3D engine could not load. Open this game in Safari or Chrome with an internet connection.";
+      window.dispatchEvent(new Event("babylon-failed"));
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = sources[index++];
+    script.async = true;
+    script.onload = () => { window.__babylonReady = true; window.dispatchEvent(new Event("babylon-ready")); };
+    script.onerror = next;
+    document.head.appendChild(script);
+  }
+  next();
+})();
+</script>
+<script>
+(() => {
+const canvas=document.getElementById('renderCanvas');
+const loading=document.getElementById('loading'), startScreen=document.getElementById('startScreen'), hud=document.getElementById('hud');
+let engine,scene,camera,player,vehicle,avatarTorso,vehicleMode=false,gender='male',firstPerson=false,started=false;
+let yaw=0,pitch=.08,moveX=0,moveZ=0,keys={},discoveries=0,foodTried=false,rideDone=false,lookDrag=null,toastTimer, soundOn=true;
+const discovered=new Set();
+const mat=(name,color,rough=.8,emissive=null)=>{let m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.roughness=rough;if(emissive)m.emissiveColor=BABYLON.Color3.FromHexString(emissive);return m};
+const hex=(h)=>BABYLON.Color3.FromHexString(h);
+function box(name,pos,scale,material){let m=BABYLON.MeshBuilder.CreateBox(name,{width:scale[0],height:scale[1],depth:scale[2]},scene);m.position.set(...pos);m.material=material;return m}
+function cylinder(name,pos,diam,height,material,segments=12){let m=BABYLON.MeshBuilder.CreateCylinder(name,{diameter:diam,height,tessellation:segments},scene);m.position.set(...pos);m.material=material;return m}
+function sphere(name,pos,scale,material){let m=BABYLON.MeshBuilder.CreateSphere(name,{diameter:1,segments:12},scene);m.position.set(...pos);m.scaling.set(...scale);m.material=material;return m}
+function createTree(x,z,s=1){let trunk=cylinder('coconut trunk',[x,1.35*s,z],.28*s,2.7*s,wood);trunk.rotation.z=(Math.random()-.5)*.22;let crown=sphere('palm crown',[x,2.95*s,z],[1.6*s,.45*s,1.6*s],leaf);for(let i=0;i<7;i++){let a=i*Math.PI*2/7;let fr=sphere('palm frond',[x+Math.cos(a)*.7*s,2.9*s,z+Math.sin(a)*.7*s],[.34*s,.13*s,1.25*s],leaf);fr.rotation.y=-a;fr.rotation.z=.3+Math.random()*.3}return trunk}
+function makeBuilding(x,z,w,d,wallColor,roofColor,label){box(label+' walls',[x,1.45,z],[w,2.9,d],wallColor);let roof=box(label+' roof',[x,3.12,z],[w+0.35,.25,d+0.35],roofColor);roof.rotation.z=.04;box('door',[x,0.9,z-d/2-.015],[.75,1.8,.06],dark);for(let side of [-1,1])box('window',[x+side*w*.28,1.9,z-d/2-.03],[.55,.55,.06],glass)}
+function createTuk(x,z){let g=new BABYLON.TransformNode('Tuk tuk',scene);let body=box('tuk body',[0,0,0],[1.65,.85,2.35],red);body.parent=g;body.position.y=.95;let cabin=box('tuk canopy',[0,1.72,-.1],[1.48,.15,1.55],yellow);cabin.parent=g;let back=box('tuk back',[0,1.35,.55],[1.45,.85,.12],red);back.parent=g;let wind=box('windscreen',[0,1.35,-.91],[1.15,.65,.06],glass);wind.parent=g;for(let xx of [-.83,.83])for(let zz of [-.72,.78]){let w=cylinder('wheel',[xx,.48,zz],.52,.18,tyre,16);w.rotation.z=Math.PI/2;w.parent=g}let head=sphere('headlight',[0,.98,-1.2],[.34,.24,.12],yellow);head.parent=g;g.position.set(x,0,z);return g}
+function createBus(x,z){let g=new BABYLON.TransformNode('local bus',scene);let b=box('bus body',[0,1.25,0],[2.6,2.3,6.5],blue);b.parent=g;let roof=box('bus roof',[0,2.45,0],[2.62,.16,6.5],yellow);roof.parent=g;for(let side of [-1,1])for(let i=0;i<5;i++){let win=box('bus window',[side*1.31,1.8,-2.35+i*1.12],[.04,.75,.8],glass);win.parent=g}for(let xx of [-1.2,1.2])for(let zz of [-2.2,2.2]){let w=cylinder('bus wheel',[xx,.55,zz],.8,.25,tyre,16);w.rotation.z=Math.PI/2;w.parent=g}g.position.set(x,0,z);return g}
+let grass,sand,sea,road,wood,leaf,red,yellow,dark,glass,tyre,blue,white,stone,flower,water;
+function makeLabel(text,pos){let plane=BABYLON.MeshBuilder.CreatePlane('label',{width:4,height:.8},scene);plane.position.set(...pos);plane.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;let dt=new BABYLON.DynamicTexture('labeltex',{width:512,height:128},scene,false);dt.hasAlpha=true;dt.drawText(text,18,82,'bold 42px Arial','#fff','transparent',true);let m=new BABYLON.StandardMaterial('labelmat',scene);m.diffuseTexture=dt;m.opacityTexture=dt;m.emissiveColor=hex('#ffffff');plane.material=m;return plane}
+function makeMarker(x,z,color,label){let stem=cylinder('marker',[x,1.25,z],.13,2.5,color);let orb=sphere('marker glow',[x,2.65,z],[.55,.55,.55],color);makeLabel(label,[x,3.7,z]);return {x,z,stem,orb}}
+function buildScene(){
+engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
+scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.56,.78,.84,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.0025;scene.fogColor=hex('#a8c9c7');
+let light=new BABYLON.HemisphericLight('sky',new BABYLON.Vector3(0,1,0),scene);light.intensity=.85;let sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.35),scene);sun.position=new BABYLON.Vector3(30,70,-30);sun.intensity=1.15;
+grass=mat('tropical grass','#668c55');sand=mat('warm sand','#d9c28b');sea=mat('sea','#168da0',.3);road=mat('road','#484e4b');wood=mat('wood','#79533a');leaf=mat('palm green','#286b45');red=mat('tuk red','#c63e2e');yellow=mat('gold','#eab84f');dark=mat('dark','#292d2b');glass=mat('glass','#91c8d0',.2);tyre=mat('tyre','#171b1b');blue=mat('bus blue','#1d5985');white=mat('white','#f0e8d6');stone=mat('stone','#888b7d');flower=mat('flowers','#f0a7a2');water=mat('waterfall','#a9e5ec',.25);
+let ground=box('island ground',[0,-.4,0],[190,.8,190],grass);
+let beach=box('beach',[0,-.25,69],[190,.35,38],sand);
+let ocean=box('ocean',[0,-1.1,115],[500,.5,170],sea);
+let shore=box('shoreline',[0,-.8,88],[190,.12,4],white);
+let mainRoad=box('coastal road',[0,-.24,37],[190,.16,9],road);
+for(let x=-90;x<95;x+=12)box('road line',[x,-.14,37],[5,.025,.16],yellow);
+let villageRoad=box('village road',[15,-.23,0],[8,.16,80],road);
+for(let z=-37;z<39;z+=12)box('road line',[15,-.13,z],[.16,.025,5],white);
+// rolling green hills and inland ridges
+for(let i=0;i<26;i++){let x=(Math.random()-.5)*180,z=-35-Math.random()*60,r=5+Math.random()*12;let h=sphere('green hill',[x,-1.2,z],[r*2,r*.7,r*1.5],i%3?grass:leaf);h.position.y=-.3+Math.random()*1.5}
+for(let i=0;i<60;i++){let x=(Math.random()-.5)*175,z=5+Math.random()*76;if(Math.abs(x)<12&&z<45)continue;createTree(x,z,.7+Math.random()*.7)}
+// fishing village
+makeBuilding(-24,12,10,8,white,red,'village house');makeBuilding(-40,23,9,7,white,yellow,'shop');makeBuilding(35,12,11,8,white,red,'guest house');makeBuilding(48,25,10,8,white,yellow,'cafe');
+for(let i=0;i<4;i++){let x=-55+i*12;let boat=box('fishing boat',[x,-.05,72],[2,.55,6],red);boat.rotation.y=(Math.random()-.5)*.3}
+for(let i=0;i<9;i++)createTree(-85+i*20,60+Math.random()*10,.9);
+// market food stall
+box('food stall counter',[-27,.75,4],[4,.18,1.5],wood);box('food stall awning',[-27,2.3,4],[4.8,.18,2],red);for(let x of [-29,-27,-25])cylinder('hopper basket',[x,1.05,4],.55,.25,white);
+makeLabel('LOCAL FOOD',[ -27,3.2,4]);
+// tuk tuk and bus
+vehicle=createTuk(5,23);createBus(53,42);
+// small pier and water
+for(let i=0;i<7;i++)box('pier plank',[25,-.05,61+i*1.3],[4,.22,1.2],wood);for(let x of [23,27])for(let z of [60,69])cylinder('pier post',[x,.35,z],.22,1.2,wood);
+// waterfall lookout at inland edge
+let cliff=box('rocky lookout',[65,2,-48],[32,8,18],stone);let fall=box('waterfall',[65,-.5,-37],[5,8,.45],water);let pool=cylinder('waterfall pool',[65,-.6,-32],12,.3,sea,32);pool.rotation.x=0;
+// temple and fishing boat signage
+let temple=cylinder('stupa base',[-66,1,-26],9,2,white,24);let dome=sphere('stupa dome',[-66,3,-26],[5,5,5],white);let spire=cylinder('stupa spire',[-66,7.5,-26],.5,5,yellow,12);
+makeLabel('COASTAL TEMPLE',[-66,12,-26]);
+// decorative rocks
+for(let i=0;i<30;i++){let x=(Math.random()-.5)*180,z=55+Math.random()*35;let r=.5+Math.random()*1.4;sphere('beach rock',[x,0,z],[r,r*.6,r],stone)}
+// landmarks and interactables
+window.poi=[
+ {id:'food',x:-27,z:7,title:'Taste Sri Lanka',desc:'Try a traditional Sri Lankan hopper at the village food stall.',label:'LOCAL FOOD',done:false},
+ {id:'fishing',x:25,z:66,title:'Meet the fishermen',desc:'Discover the traditional fishing village and coastal life.',label:'FISHING VILLAGE',done:false},
+ {id:'temple',x:-66,z:-26,title:'Discover local culture',desc:'Explore a coastal temple and learn about island heritage.',label:'TEMPLE',done:false},
+ {id:'waterfall',x:65,z:-39,title:'Find the hidden waterfall',desc:'Reach the inland lookout and photograph the waterfall.',label:'WATERFALL',done:false}
+];
+window.markers=window.poi.map((p,i)=>makeMarker(p.x,p.z,i===0?yellow:i===1?flower:i===2?white:water,p.label));
+player=sphere('traveller',[0,.9,12],[.7,1.8,.55],white);player.isPickable=false;
+let head=sphere('traveller head',[0,2.25,12],[.48,.5,.48],mat('skin','#bd8b68'));head.parent=player;head.position.set(0,.68,0);
+avatarTorso=box('traveller jacket',[0,1.45,12],[.78,.9,.42],gender==='female'?flower:blue);avatarTorso.parent=player;avatarTorso.position.set(0,.05,0);
+camera=new BABYLON.FreeCamera('game camera',new BABYLON.Vector3(0,4,-7),scene);camera.minZ=.1;camera.fov=.85;camera.inputs.clear();scene.activeCamera=camera;
+scene.onBeforeRenderObservable.add(update);
+engine.runRenderLoop(()=>{if(scene&&engine)scene.render()});
+window.addEventListener('resize',()=>engine.resize());
+}
+function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',2300)}
+function update(){
+if(!started)return;
+let dt=Math.min(engine.getDeltaTime()/1000,.04);
+let target=vehicleMode?vehicle:player;
+let forward=(keys['KeyW']||keys['ArrowUp']?1:0)-(keys['KeyS']||keys['ArrowDown']?1:0)+(-moveZ);
+let side=(keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0)+(moveX);
+let mag=Math.hypot(forward,side);if(mag>1){forward/=mag;side/=mag}
+let speed=vehicleMode?13:6.5;
+let fx=Math.sin(yaw),fz=Math.cos(yaw);
+let dx=(fx*forward+Math.cos(yaw)*side)*speed*dt,dz=(fz*forward-Math.sin(yaw)*side)*speed*dt;
+if(mag>.05){target.position.x+=dx;target.position.z+=dz;if(!vehicleMode)player.rotation.y=Math.atan2(dx,dz);else vehicle.rotation.y=Math.atan2(dx,dz)}
+target.position.x=BABYLON.Scalar.Clamp(target.position.x,-88,88);target.position.z=BABYLON.Scalar.Clamp(target.position.z,-75,78);
+if(vehicleMode){player.position.copyFrom(vehicle.position);player.position.y=-10}
+let camTarget=new BABYLON.Vector3(target.position.x,vehicleMode?2.0:1.8,target.position.z);
+let dist=firstPerson?0:vehicleMode?10:7;
+let height=firstPerson?1.55:vehicleMode?5:3.6;
+let camX=target.position.x-Math.sin(yaw)*dist,camZ=target.position.z-Math.cos(yaw)*dist;
+camera.position.x=BABYLON.Scalar.Lerp(camera.position.x,camX,Math.min(1,dt*8));
+camera.position.y=BABYLON.Scalar.Lerp(camera.position.y,target.position.y+height,Math.min(1,dt*8));
+camera.position.z=BABYLON.Scalar.Lerp(camera.position.z,camZ,Math.min(1,dt*8));
+let look=new BABYLON.Vector3(target.position.x+Math.sin(yaw)*8,camTarget.y+pitch*8,target.position.z+Math.cos(yaw)*8);camera.setTarget(look);
+player.isVisible=!vehicleMode&&!firstPerson;player.getChildMeshes().forEach(m=>m.isVisible=!vehicleMode&&!firstPerson);
+let nearest=null,nd=999;
+for(let p of window.poi){let d=Math.hypot(target.position.x-p.x,target.position.z-p.z);if(d<nd){nd=d;nearest=p}}
+let prompt=document.getElementById('prompt');
+if(nearest&&nd<7&&!nearest.done){prompt.style.display='block';prompt.textContent='E  ·  '+nearest.title}else{prompt.style.display='none'}
+document.getElementById('status').innerHTML=`NEGOMBO COAST · ${vehicleMode?'TUK-TUK RIDE':'08:30 AM'}<br>EXPLORER LEVEL 01 · ${discoveries} / 4 DISCOVERIES`;
+window.nearestPOI=nearest&&nd<7?nearest:null;
+}
+function interact(){
+if(vehicleMode){vehicleMode=false;player.position.copyFrom(vehicle.position);player.position.y=.9;toast('You left the tuk-tuk. Explore the village!');return}
+let p=window.nearestPOI;
+if(!p){if(Math.hypot(player.position.x-vehicle.position.x,player.position.z-vehicle.position.z)<5){vehicleMode=true;player.position.y=-10;toast('Tuk-tuk ride started! Use WASD or touch controls.');rideDone=true;return}toast('Explore the village to find an activity.');return}
+if(!p.done){p.done=true;discoveries++;discovered.add(p.id);toast('DISCOVERED · '+p.title.toUpperCase());document.getElementById('missionTitle').textContent=discoveries<4?'Discovery complete!':'Negombo explorer';document.getElementById('missionText').textContent=discoveries<4?'Find another local experience around the coast.':'You explored the first destination. New regions are ready to unlock!';if(p.id==='food')foodTried=true;unlock();} }
+function unlock(){if(discoveries>=1)document.getElementById('destGalle').disabled=false;if(discoveries>=2)document.getElementById('destElla').disabled=false;if(discoveries>=3)document.getElementById('destYala').disabled=false}
+function setCamera(){firstPerson=!firstPerson;document.getElementById('viewBtn').innerHTML='CAMERA <b>'+(firstPerson?'FIRST':'THIRD')+'</b>';toast(firstPerson?'First-person view':'Third-person view')}
+function travel(id){let positions={destNegombo:[0,1,12],destGalle:[-20,1,35],destElla:[60,1,-45],destYala:[-65,1,-25]};if(id!=='destNegombo'&&document.getElementById(id).disabled){toast('Complete more discoveries to unlock this destination.');return}let p=positions[id];if(id==='destGalle')toast('Galle South Coast preview unlocked!');if(id==='destElla')toast('Ella Highlands preview unlocked!');if(id==='destYala')toast('Yala Safari preview unlocked!');player.position.set(p[0],p[1],p[2]);vehicleMode=false;firstPerson=false;document.getElementById('viewBtn').innerHTML='CAMERA <b>THIRD</b>';yaw=0}
+function bind(){
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'||e.code==='Enter')interact();if(e.code==='KeyC')setCamera();if(e.code==='Escape')toast('Pause · Prototype')});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+document.getElementById('viewBtn').onclick=setCamera;document.getElementById('cameraBtn').onclick=setCamera;document.getElementById('interactBtn').onclick=interact;document.getElementById('rideBtn').onclick=interact;
+document.getElementById('destNegombo').onclick=()=>travel('destNegombo');document.getElementById('destGalle').onclick=()=>travel('destGalle');document.getElementById('destElla').onclick=()=>travel('destElla');document.getElementById('destYala').onclick=()=>travel('destYala');
+document.getElementById('journalBtn').onclick=()=>toast('TRAVEL JOURNAL · '+discoveries+' discoveries recorded');
+document.getElementById('soundBtn').onclick=()=>{soundOn=!soundOn;document.getElementById('soundBtn').innerHTML='SOUND <b>'+(soundOn?'ON':'OFF')+'</b>';toast('Ambient sound '+(soundOn?'enabled':'disabled'))};
+document.getElementById('male').onclick=()=>chooseGender('male');document.getElementById('female').onclick=()=>chooseGender('female');
+document.getElementById('startBtn').onclick=()=>{started=true;startScreen.style.display='none';hud.style.display='block';toast('Ayubowan! Welcome to Sri Lanka.');};
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.pointerType==='touch')lookDrag={x:e.clientX,y:e.clientY,id:e.pointerId};});
+canvas.addEventListener('pointermove',e=>{if(!lookDrag||lookDrag.id!==e.pointerId)return;let dx=e.clientX-lookDrag.x,dy=e.clientY-lookDrag.y;lookDrag.x=e.clientX;lookDrag.y=e.clientY;yaw+=dx*.004;pitch=BABYLON.Scalar.Clamp(pitch-dy*.002,-.35,.45)});
+canvas.addEventListener('pointerup',()=>lookDrag=null);canvas.addEventListener('pointercancel',()=>lookDrag=null);
+let stick=document.getElementById('stick'),nub=document.getElementById('nub'),stickId=null;
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveX=moveZ=0});
+stick.addEventListener('pointermove',e=>{if(stickId!==e.pointerId)return;let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(43,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);let x=Math.cos(a)*len,y=Math.sin(a)*len;nub.style.transform=`translate(${x}px,${y}px)`;moveX=x/43;moveZ=y/43});
+function endStick(){stickId=null;moveX=moveZ=0;nub.style.transform='translate(0,0)'}stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);
+document.getElementById('jumpBtn').onclick=()=>{if(!vehicleMode){player.position.y+=.7;setTimeout(()=>player.position.y=.9,250)}};
+}
+function chooseGender(g){gender=g;if(avatarTorso)avatarTorso.material=g==='female'?flower:blue;document.getElementById('male').classList.toggle('active',g==='male');document.getElementById('female').classList.toggle('active',g==='female')}
+function showLoadError(message){
+  loading.style.display='none';
+  document.getElementById('loadErrorText').textContent=message || 'The 3D engine could not start on this browser.';
+  document.getElementById('loadError').style.display='flex';
+}
+function startGame(){
+  try {
+    if(!window.BABYLON) throw new Error('Babylon.js did not load. The in-app browser may be blocking the 3D engine CDN.');
+    if(!BABYLON.Engine.IsSupported()) throw new Error('WebGL is not available in this browser. Please open the game in Safari or Chrome and enable hardware acceleration.');
+    buildScene();
+    bind();
+    setTimeout(()=>{loading.style.opacity='0';setTimeout(()=>{loading.style.display='none';startScreen.style.display='flex'},650)},500);
+  } catch(err) {
+    console.error('Ceylon Odyssey startup failed:',err);
+    showLoadError(err && err.message ? err.message : 'Unknown startup error.');
+  }
+}
+window.addEventListener('babylon-ready', startGame, {once:true});
+window.addEventListener('babylon-failed', ()=>showLoadError(window.__babylonError), {once:true});
+if(window.__babylonReady) startGame();
+setTimeout(()=>{
+  if(!window.__babylonReady && !window.BABYLON) showLoadError('The 3D engine is taking too long to download. Check your connection, then open this page in Safari or Chrome.');
+},15000);
+})();
+</script>
+</body>
+</html>

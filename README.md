@@ -1,26 +1,23 @@
 # CEYLON ODYSSEY — The Island Experience
+Prototype 0.2.1 — startup compatibility patch
 
-A browser-first, mobile-friendly Sri Lankan tourism exploration game prototype.
+## Run
+Requires internet access to load Babylon.js from a free CDN.
+1. Extract the ZIP.
+2. Run `python3 -m http.server 8000` in this folder.
+3. Visit `http://localhost:8000`.
 
-## Current prototype
-The first playable slice is planned around a stylized Negombo coastal village: local food, fishing village discovery, temple culture, waterfall lookout, tuk-tuk ride, and first-/third-person camera modes.
+## iPhone instructions
+Open the game in Safari, not the Facebook in-app browser:
+- In Facebook's browser, tap `…` and choose **Open in Safari**.
+- If the 3D engine still does not load, check the connection and reload.
 
-## Run locally
-Serve the project over HTTP (rather than opening the HTML file directly):
+## Controls
+WASD / arrow keys: move · E: interact / enter or exit tuk-tuk · C: switch camera · drag: look around.
+Mobile: joystick and on-screen buttons.
 
-```bash
-python3 -m http.server 8000
-```
+## Compatibility update
+This version tries three free Babylon.js CDN endpoints in sequence. It checks WebGL support and displays a readable error screen instead of remaining on the loading screen indefinitely.
 
-Then open http://localhost:8000.
-
-## iPhone
-Use Safari or Chrome rather than an embedded Facebook browser. WebGL and an internet connection are required for the current Babylon.js CDN-based prototype.
-
-## GitHub Pages
-1. Open Settings → Pages.
-2. Under Build and deployment, choose **GitHub Actions**.
-3. Push the game files to the `main` branch. The workflow in `.github/workflows/pages.yml` will publish the site.
-
-## Important
-The current prototype is procedural 3D geometry, not a photorealistic Unreal-quality game. Detailed licensed 3D assets, full-island terrain, vehicle physics, wildlife AI and richer experiences are future milestones.
+## Prototype limitations
+The scene uses procedural 3D geometry as a first playable vertical slice. Detailed photorealistic GLB assets, full Sri Lankan terrain/road coverage, vehicle physics, NPCs, wildlife AI, and persistence are later milestones.

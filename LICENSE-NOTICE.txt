@@ -1,0 +1,1 @@
+Prototype source created for the user. Babylon.js is loaded at runtime from https://cdn.babylonjs.com/ and is distributed under its own license. Any third-party assets added later must be checked for their individual licenses.
