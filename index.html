@@ -95,22 +95,30 @@ function box(name,pos,scale,material){let m=BABYLON.MeshBuilder.CreateBox(name,{
 function cylinder(name,pos,diam,height,material,segments=12){let m=BABYLON.MeshBuilder.CreateCylinder(name,{diameter:diam,height,tessellation:segments},scene);m.position.set(...pos);m.material=material;return m}
 function sphere(name,pos,scale,material){let m=BABYLON.MeshBuilder.CreateSphere(name,{diameter:1,segments:12},scene);m.position.set(...pos);m.scaling.set(...scale);m.material=material;return m}
 function createTree(x,z,s=1){
-const lean=(Math.random()-.5)*.34;
-const trunk=BABYLON.MeshBuilder.CreateCylinder('tapered coconut palm trunk',{height:3.9*s,diameterTop:.16*s,diameterBottom:.42*s,tessellation:12},scene);
-trunk.position.set(x,1.95*s,z);trunk.rotation.z=lean;trunk.material=wood;
-const crownY=3.82*s;
-for(let i=0;i<11;i++){
- const a=i*Math.PI*2/11, length=(1.65+Math.random()*.38)*s;
- const path=[];
- for(let j=0;j<=9;j++){const t=j/9;path.push(new BABYLON.Vector3(x+Math.cos(a)*length*t, crownY+(Math.sin(t*Math.PI)*.34-t*.48)*s, z+Math.sin(a)*length*t));}
- const frond=BABYLON.MeshBuilder.CreateTube('curved palm frond',{path,radius:.055*s,tessellation:5,cap:BABYLON.Mesh.CAP_ROUND},scene);frond.material=leaf;
- for(let k=1;k<=7;k++){const t=k/8,px=x+Math.cos(a)*length*t,pz=z+Math.sin(a)*length*t,py=crownY+(Math.sin(t*Math.PI)*.34-t*.48)*s;
-  for(const side of [-1,1]){const end=new BABYLON.Vector3(px+Math.cos(a+side*.95)*.48*s,py-.12*s,pz+Math.sin(a+side*.95)*.48*s);
-   const start=new BABYLON.Vector3(px,py,pz);const leaflet=BABYLON.MeshBuilder.CreateTube('palm leaflet',{path:[start,end],radius:.025*s,tessellation:4},scene);leaflet.material=leaf;}
+ const lean=(Math.random()-.5)*.24;
+ const trunk=BABYLON.MeshBuilder.CreateCylinder('tapered coconut palm trunk',{height:4.25*s,diameterTop:.13*s,diameterBottom:.38*s,tessellation:16},scene);
+ trunk.position.set(x,2.12*s,z);trunk.rotation.z=lean;trunk.material=wood;
+ const crownY=4.12*s;
+ const crown=sphere('palm crown shadow',[x,crownY-.08*s,z],[.62*s,.42*s,.62*s],leaf);
+ const cocomat=mat('coconut husk','#654329');
+ for(let i=0;i<13;i++){
+  const a=i*Math.PI*2/13+(Math.random()-.5)*.12,length=(1.95+Math.random()*.38)*s;
+  const path=[];
+  for(let j=0;j<=12;j++){const t=j/12;path.push(new BABYLON.Vector3(x+Math.cos(a)*length*t,crownY+(Math.sin(t*Math.PI)*.32-t*.68)*s,z+Math.sin(a)*length*t));}
+  const frond=BABYLON.MeshBuilder.CreateTube('arching coconut palm frond',{path,radius:.045*s,tessellation:5,cap:BABYLON.Mesh.CAP_ROUND},scene);frond.material=leaf;
+  for(let k=1;k<=10;k++){
+   const t=k/11,px=x+Math.cos(a)*length*t,pz=z+Math.sin(a)*length*t,py=crownY+(Math.sin(t*Math.PI)*.32-t*.68)*s;
+   for(const side of [-1,1]){
+    const spread=(.34+.22*Math.sin(t*Math.PI))*s;
+    const end=new BABYLON.Vector3(px+Math.cos(a+side*1.02)*spread,py-.10*s,pz+Math.sin(a+side*1.02)*spread);
+    const leaflet=BABYLON.MeshBuilder.CreateTube('tapered palm leaflet',[new BABYLON.Vector3(px,py,pz),end],{path:[new BABYLON.Vector3(px,py,pz),end],radius:.032*s,tessellation:4,cap:BABYLON.Mesh.CAP_ROUND},scene);
+    leaflet.material=leaf;
+   }
+  }
  }
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;sphere('green coconut',[x+Math.cos(a)*.2*s,crownY-.18*s,z+Math.sin(a)*.2*s],[.14*s,.18*s,.14*s],cocomat)}
+ return trunk
 }
-const cocomat=mat('coconut husk','#654329');for(let i=0;i<4;i++){const a=i*Math.PI/2;sphere('coconut',[x+Math.cos(a)*.2*s,crownY-.12*s,z+Math.sin(a)*.2*s],[.16*s,.18*s,.16*s],cocomat)}
-return trunk} 
 function makeBuilding(x,z,w,d,wallColor,roofColor,label){
 box(label+' plaster walls',[x,1.45,z],[w,2.9,d],wallColor);
 const eave=box(label+' roof eaves',[x,2.98,z],[w+1,.16,d+1],wood);
@@ -178,7 +186,12 @@ function makeSurfaceTexture(name,base,tones,kind){
 const grassTexture=makeSurfaceTexture('island grass microtexture','#527b4d',['#355f3b','#6d914e','#9a9b59','#284d34','#c0a66a'],'grass');
 ground.material=grassTexture;ground.receiveShadows=true;shadows.addShadowCaster(ground);
 let beach=box('beach',[0,-.25,69],[190,.35,38],sand);
-let ocean=BABYLON.MeshBuilder.CreateGround('ocean surface',{width:500,height:180,subdivisions:64},scene);ocean.position.set(0,-.75,115);ocean.material=sea;ocean.receiveShadows=true;
+let ocean=BABYLON.MeshBuilder.CreateGround('ocean surface',{width:500,height:180,subdivisions:72,updatable:true},scene);ocean.position.set(0,-.75,115);ocean.material=sea;ocean.receiveShadows=true;
+sea.diffuseColor=hex('#168ba0');sea.specularColor=hex('#b5e7ed');sea.specularPower=96;sea.alpha=.96;
+const oceanBase=ocean.getVerticesData(BABYLON.VertexBuffer.PositionKind).slice(),oceanIndices=ocean.getIndices(),oceanNormals=[];
+let oceanFrame=0;
+scene.onBeforeRenderObservable.add(()=>{oceanFrame++;if(oceanFrame%2)return;const p=oceanBase.slice(),t=performance.now()*.00045;for(let i=0;i<p.length;i+=3){const x=p[i],z=p[i+2];p[i+1]=Math.sin(x*.045+t+z*.018)*.16+Math.sin(z*.075-t*.8)*.09;}ocean.updateVerticesData(BABYLON.VertexBuffer.PositionKind,p);BABYLON.VertexData.ComputeNormals(p,oceanIndices,oceanNormals);ocean.updateVerticesData(BABYLON.VertexBuffer.NormalKind,oceanNormals);});
+for(let i=0;i<28;i++){const x=-88+i*6.5;const foam=sphere('shore wave foam',[x,-.59,87+Math.sin(i*1.7)*1.1],[2.5,.035,.18],white);foam.material.alpha=.42;}
 let shore=box('shoreline',[0,-.8,88],[190,.12,4],white);
 let mainRoad=box('coastal road',[0,-.24,37],[190,.16,9],road);
 for(let x=-90;x<95;x+=12)box('road line',[x,-.14,37],[5,.025,.16],yellow);
