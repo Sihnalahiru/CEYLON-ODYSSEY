@@ -85,7 +85,7 @@ window.__babylonError = "";
 (() => {
 const canvas=document.getElementById('renderCanvas');
 const loading=document.getElementById('loading'), startScreen=document.getElementById('startScreen'), hud=document.getElementById('hud');
-let engine,scene,camera,player,vehicle,avatarTorso,vehicleMode=false,gender='male',firstPerson=false,started=false;
+let engine,scene,camera,player,vehicle,avatarTorso,avatarParts=[],vehicleMode=false,gender='male',firstPerson=false,started=false,walkClock=0;
 let yaw=0,pitch=.08,moveX=0,moveZ=0,keys={},discoveries=0,foodTried=false,rideDone=false,lookDrag=null,toastTimer, soundOn=true;
 const discovered=new Set();
 const mat=(name,color,rough=.8,emissive=null)=>{let m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.roughness=rough;if(emissive)m.emissiveColor=BABYLON.Color3.FromHexString(emissive);return m};
@@ -212,7 +212,17 @@ box('food stall awning',[-27,2.3,4],[4.8,.18,2],red);
 for(const x of [-29,-27,-25]){cylinder('hopper basket',[x,1.05,4],.55,.25,white);sphere('coconut sambol bowl',[x,1.2,3.65],[.28,.1,.28],yellow);}
 makeLabel('LOCAL FOOD',[ -27,3.2,4]);
 // tuk tuk and bus
-vehicle=createTuk(5,23);createBus(53,42);vehicle.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));
+vehicle=createTuk(5,23);const localBus=createBus(53,42);
+const shelterMat=mat('bus shelter painted metal','#315c58'),benchMat=mat('bus stop bench wood','#79573a');
+box('bus shelter platform',[53,.12,34],[6,.24,3],stone);
+for(const x of [50.5,55.5])cylinder('bus shelter post',[x,1.55,34],.12,3.1,shelterMat,10);
+box('bus shelter roof',[53,3.15,34],[6.2,.2,3.4],shelterMat);
+box('bus shelter back panel',[53,1.65,35.45],[5.8,2.4,.12],glass);
+box('bus passenger bench',[53,.85,33.8],[4.2,.18,.65],benchMat);
+for(const x of [51.2,54.8])box('bench legs',[x,.48,33.8],[.12,.75,.12],dark);
+const stopSign=cylinder('bus stop sign pole',[57,1.5,33],.09,3,white,10);
+box('bus stop sign board',[57,2.65,33],[1.2,.8,.12],blue);
+makeLabel('BUS STOP',[57,3.35,33]);vehicle.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));
 // small pier and water
 for(let i=0;i<7;i++)box('pier plank',[25,-.05,61+i*1.3],[4,.22,1.2],wood);for(let x of [23,27])for(let z of [60,69])cylinder('pier post',[x,.35,z],.22,1.2,wood);
 // waterfall lookout at inland edge
@@ -227,12 +237,23 @@ window.poi=[
  {id:'food',x:-27,z:7,title:'Taste Sri Lanka',desc:'Try a traditional Sri Lankan hopper at the village food stall.',label:'LOCAL FOOD',done:false},
  {id:'fishing',x:25,z:66,title:'Meet the fishermen',desc:'Discover the traditional fishing village and coastal life.',label:'FISHING VILLAGE',done:false},
  {id:'temple',x:-66,z:-26,title:'Discover local culture',desc:'Explore a coastal temple and learn about island heritage.',label:'TEMPLE',done:false},
- {id:'waterfall',x:65,z:-39,title:'Find the hidden waterfall',desc:'Reach the inland lookout and photograph the waterfall.',label:'WATERFALL',done:false}
+ {id:'waterfall',x:65,z:-39,title:'Find the hidden waterfall',desc:'Reach the inland lookout and photograph the waterfall.',label:'WATERFALL',done:false},
+ {id:'busstop',x:53,z:35,title:'Discover the local bus stop',desc:'Explore everyday Sri Lankan public transport and the coastal bus route.',label:'LOCAL BUS STOP',done:false}
 ];
-window.markers=window.poi.map((p,i)=>makeMarker(p.x,p.z,i===0?yellow:i===1?flower:i===2?white:water,p.label));
-player=sphere('traveller',[0,.9,12],[.7,1.8,.55],white);player.isPickable=false;
-let head=sphere('traveller head',[0,2.25,12],[.48,.5,.48],mat('skin','#bd8b68'));head.parent=player;head.position.set(0,.68,0);
-avatarTorso=box('traveller jacket',[0,1.45,12],[.78,.9,.42],gender==='female'?flower:blue);avatarTorso.parent=player;avatarTorso.position.set(0,.05,0);
+window.markers=window.poi.map((p,i)=>makeMarker(p.x,p.z,i===0?yellow:i===1?flower:i===2?white:i===3?water:blue,p.label));
+// Procedural articulated tourist avatar: separate head, torso, arms and legs with walk-cycle joints
+player=sphere('traveller root',[0,.9,12],[.05,.05,.05],white);player.isPickable=false;player.isVisible=false;
+const skin=mat('traveller skin','#bd8b68'),shirt=gender==='female'?flower:blue,trousers=mat('traveller trousers','#263b4a'),shoes=mat('traveller shoes','#242322');
+const part=(mesh,x,y,z)=>{mesh.parent=player;mesh.position.set(x,y,z);avatarParts.push(mesh);return mesh};
+const torso=BABYLON.MeshBuilder.CreateCapsule('tourist jacket',{height:1.05,radius:.31,tessellation:12},scene);torso.material=shirt;avatarTorso=part(torso,0,.05,0);
+const head=sphere('tourist head',[0,0,0],[.43,.48,.4],skin);part(head,0,.86,0);
+const hair=sphere('tourist hair',[0,0,0],[.45,.25,.42],dark);part(hair,0,1.06,0);
+const leftArm=BABYLON.MeshBuilder.CreateCapsule('left walking arm',{height:.85,radius:.13,tessellation:10},scene);leftArm.material=shirt;part(leftArm,-.43,.12,0);
+const rightArm=BABYLON.MeshBuilder.CreateCapsule('right walking arm',{height:.85,radius:.13,tessellation:10},scene);rightArm.material=shirt;part(rightArm,.43,.12,0);
+const leftLeg=BABYLON.MeshBuilder.CreateCapsule('left walking leg',{height:.85,radius:.16,tessellation:10},scene);leftLeg.material=trousers;part(leftLeg,-.19,-.78,0);
+const rightLeg=BABYLON.MeshBuilder.CreateCapsule('right walking leg',{height:.85,radius:.16,tessellation:10},scene);rightLeg.material=trousers;part(rightLeg,.19,-.78,0);
+const leftShoe=box('left tourist shoe',[0,0,0],[.25,.13,.42],shoes);part(leftShoe,-.19,-1.22,-.08);
+const rightShoe=box('right tourist shoe',[0,0,0],[.25,.13,.42],shoes);part(rightShoe,.19,-1.22,-.08);
 camera=new BABYLON.FreeCamera('game camera',new BABYLON.Vector3(0,4,-7),scene);camera.minZ=.1;camera.fov=.85;camera.inputs.clear();scene.activeCamera=camera;
 const pipeline=new BABYLON.DefaultRenderingPipeline('Ceylon cinematic pipeline',true,scene,[camera]);pipeline.fxaaEnabled=true;pipeline.samples=1;pipeline.imageProcessingEnabled=true;pipeline.imageProcessing.toneMappingEnabled=true;pipeline.imageProcessing.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;pipeline.imageProcessing.exposure=1.05;pipeline.imageProcessing.contrast=1.12;pipeline.bloomEnabled=window.innerWidth>700;pipeline.bloomWeight=.12;pipeline.bloomKernel=48;pipeline.bloomThreshold=.88;
 scene.meshes.forEach(mesh=>{if(mesh!==ground&&mesh!==ocean)shadows.addShadowCaster(mesh)});
@@ -252,6 +273,7 @@ let speed=vehicleMode?13:6.5;
 let fx=Math.sin(yaw),fz=Math.cos(yaw);
 let dx=(fx*forward+Math.cos(yaw)*side)*speed*dt,dz=(fz*forward-Math.sin(yaw)*side)*speed*dt;
 if(mag>.05){target.position.x+=dx;target.position.z+=dz;if(!vehicleMode)player.rotation.y=Math.atan2(dx,dz);else vehicle.rotation.y=Math.atan2(dx,dz)}
+if(!vehicleMode){if(mag>.05){walkClock+=dt*10;const swing=Math.sin(walkClock)*.62;avatarParts[2].rotation.x=swing;avatarParts[3].rotation.x=-swing;avatarParts[4].rotation.x=-swing;avatarParts[5].rotation.x=swing;}else{for(const part of avatarParts)part.rotation.x=BABYLON.Scalar.Lerp(part.rotation.x,0,Math.min(1,dt*9));}}
 target.position.x=BABYLON.Scalar.Clamp(target.position.x,-88,88);target.position.z=BABYLON.Scalar.Clamp(target.position.z,-75,78);
 if(vehicleMode){player.position.copyFrom(vehicle.position);player.position.y=-10}
 let camTarget=new BABYLON.Vector3(target.position.x,vehicleMode?2.0:1.8,target.position.z);
@@ -267,7 +289,7 @@ let nearest=null,nd=999;
 for(let p of window.poi){let d=Math.hypot(target.position.x-p.x,target.position.z-p.z);if(d<nd){nd=d;nearest=p}}
 let prompt=document.getElementById('prompt');
 if(nearest&&nd<7&&!nearest.done){prompt.style.display='block';prompt.textContent='E  ·  '+nearest.title}else{prompt.style.display='none'}
-document.getElementById('status').innerHTML=`NEGOMBO COAST · ${vehicleMode?'TUK-TUK RIDE':'08:30 AM'}<br>EXPLORER LEVEL 01 · ${discoveries} / 4 DISCOVERIES`;
+document.getElementById('status').innerHTML=`NEGOMBO COAST · ${vehicleMode?'TUK-TUK RIDE':'08:30 AM'}<br>EXPLORER LEVEL 01 · ${discoveries} / 5 DISCOVERIES`;
 window.nearestPOI=nearest&&nd<7?nearest:null;
 }
 function interact(){
