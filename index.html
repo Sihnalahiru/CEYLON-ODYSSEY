@@ -110,7 +110,23 @@ for(let i=0;i<11;i++){
 }
 const cocomat=mat('coconut husk','#654329');for(let i=0;i<4;i++){const a=i*Math.PI/2;sphere('coconut',[x+Math.cos(a)*.2*s,crownY-.12*s,z+Math.sin(a)*.2*s],[.16*s,.18*s,.16*s],cocomat)}
 return trunk} 
-function makeBuilding(x,z,w,d,wallColor,roofColor,label){box(label+' walls',[x,1.45,z],[w,2.9,d],wallColor);let roof=box(label+' roof',[x,3.12,z],[w+0.35,.25,d+0.35],roofColor);roof.rotation.z=.04;box('door',[x,0.9,z-d/2-.015],[.75,1.8,.06],dark);for(let side of [-1,1])box('window',[x+side*w*.28,1.9,z-d/2-.03],[.55,.55,.06],glass)}
+function makeBuilding(x,z,w,d,wallColor,roofColor,label){
+box(label+' plaster walls',[x,1.45,z],[w,2.9,d],wallColor);
+const eave=box(label+' roof eaves',[x,2.98,z],[w+1,.16,d+1],wood);
+const ridge=cylinder(label+' roof ridge',[x,3.85,z],.13,w+1,roofColor,8);ridge.rotation.z=Math.PI/2;
+for(const side of [-1,1]){
+ const panel=box(label+' sloped roof',[x,3.42,z+side*d*.25],[w+1,.16,d*.72],roofColor);panel.rotation.x=side*.48;
+ const windowFrame=box(label+' window frame',[x+side*w*.28,1.9,z-d/2-.07],[.78,.78,.12],wood);
+ box(label+' blue window',[x+side*w*.28,1.9,z-d/2-.145],[.56,.56,.04],glass);
+ box(label+' window sill',[x+side*w*.28,1.48,z-d/2-.12],[.9,.12,.22],white);
+}
+box(label+' front door',[x,0.92,z-d/2-.08],[.78,1.84,.12],dark);
+box(label+' door panel',[x,1.02,z-d/2-.16],[.52,1.35,.04],wood);
+sphere(label+' door knob',[x+.23,1,z-d/2-.2],[.07,.07,.07],yellow);
+box(label+' front veranda',[x,0.22,z-d/2-.85],[w*.78,.22,1.5],stone);
+for(const px of [x-w*.34,x+w*.34])cylinder(label+' veranda post',[px,1.5,z-d/2-.85],.14,2.6,white,10);
+box(label+' veranda awning',[x,2.85,z-d/2-.85],[w*.9,.16,1.7],roofColor);
+}
 function createTuk(x,z){
 const g=new BABYLON.TransformNode('Sri Lankan three wheeler',scene);
 const add=(m,px,py,pz)=>{m.parent=g;m.position.set(px,py,pz);return m};
@@ -154,12 +170,46 @@ for(let z=-37;z<39;z+=12)box('road line',[15,-.13,z],[.16,.025,5],white);
 // rolling green hills and inland ridges
 for(let i=0;i<18;i++){let x=(Math.random()-.5)*170,z=-40-Math.random()*55,r=7+Math.random()*11;let h=sphere('distant forest hill',[x,.1,z],[r*2,r*.55,r*1.35],i%3?grass:leaf);}
 for(let i=0;i<60;i++){let x=(Math.random()-.5)*175,z=5+Math.random()*76;if(Math.abs(x)<12&&z<45)continue;createTree(x,z,.7+Math.random()*.7)}
-// fishing village
-makeBuilding(-24,12,10,8,white,red,'village house');makeBuilding(-40,23,9,7,white,yellow,'shop');makeBuilding(35,12,11,8,white,red,'guest house');makeBuilding(48,25,10,8,white,yellow,'cafe');
-for(let i=0;i<4;i++){let x=-55+i*12;let boat=box('fishing boat',[x,-.05,72],[2,.55,6],red);boat.rotation.y=(Math.random()-.5)*.3}
+// Negombo-inspired fishing neighbourhood: homes, market frontage and harbour details
+makeBuilding(-24,12,10,8,white,red,'fishing family home');
+makeBuilding(-40,23,9,7,white,yellow,'coastal provisions shop');
+makeBuilding(35,12,11,8,white,red,'guest house');
+makeBuilding(48,25,10,8,white,yellow,'seafood cafe');
+const pastel=mat('painted shop sign','#f1d8a2'),netMat=mat('fishing net rope','#b8a77c'),fishMat=mat('fresh silver fish','#a9c5c9',.3);
+function signboard(x,y,z,w,text){
+ const board=box('painted Sinhala coastal shop sign',[x,y,z],[w,.7,.12],red);
+ const dt=new BABYLON.DynamicTexture('shop sign texture',{width:512,height:128},scene,false);dt.drawText(text,null,84,'bold 44px Arial','#fff4d5','#a63a2d',true);
+ const sm=new BABYLON.StandardMaterial('shop sign material',scene);sm.diffuseTexture=dt;sm.emissiveColor=hex('#ffffff');board.material=sm;
+}
+signboard(-40,3.1,19.35,7,'FISH • ICE • TEA');
+signboard(48,3.1,20.75,8,'SEAFOOD CAFE');
+function fishingBoat(x,z,rot){
+ const g=new BABYLON.TransformNode('traditional fishing boat',scene);
+ const hull=cylinder('painted canoe hull',[0,0,0],1.65,5.7,red,16);hull.rotation.x=Math.PI/2;hull.scaling.x=1.0;hull.scaling.y=.72;hull.scaling.z=1;
+ const inner=box('boat inner deck',[0,0,0],[1.18,.18,4.4],wood);inner.parent=g;inner.position.set(0,.28,0);
+ for(const zz of [-1.25,0,1.25]){const seat=box('boat timber bench',[0,0,0],[1.3,.14,.2],yellow);seat.parent=g;seat.position.set(0,.42,zz);}
+ const outrigger=box('fishing boat side rail',[0,0,0],[.08,.22,5.2],yellow);outrigger.parent=g;outrigger.position.set(.77,.28,0);
+ hull.parent=g;hull.position.set(0,.22,0);
+ g.position.set(x,0,z);g.rotation.y=rot;return g;
+}
+for(let i=0;i<4;i++)fishingBoat(-55+i*12,72,(Math.random()-.5)*.22);
 for(let i=0;i<9;i++)createTree(-85+i*20,60+Math.random()*10,.9);
-// market food stall
-box('food stall counter',[-27,.75,4],[4,.18,1.5],wood);box('food stall awning',[-27,2.3,4],[4.8,.18,2],red);for(let x of [-29,-27,-25])cylinder('hopper basket',[x,1.05,4],.55,.25,white);
+// Fish market: timber counters, ice trays, catch display, crates and hanging nets
+const stallWood=mat('market timber','#765039'),ice=mat('crushed ice','#d9eef0',.22);
+box('fish market counter',[-48,.78,29],[5.5,.22,2.2],stallWood);
+box('market awning canopy',[-48,2.65,29],[6.4,.18,3.2],yellow);
+for(const x of [-50.7,-45.3])for(const z of [27.8,30.2])cylinder('market awning post',[x,1.5,z],.12,3,wood,10);
+for(const x of [-49.8,-48,-46.2]){
+ box('ice display tray',[x,1.02,28.7],[1.45,.22,1.15],ice);
+ for(let j=0;j<3;j++){const fish=sphere('fresh fish display',[x+(j-1)*.28,1.19,28.7],[.16,.1,.48],fishMat);fish.rotation.y=(j-1)*.3;}
+}
+for(let i=0;i<4;i++){const crate=box('stacked fish crate',[-53+i*1.2,.42,32],[.9,.8,.9],wood);crate.rotation.y=.08*i;}
+const net=box('folded fishing net',[-43,1.15,29],[.12,1.3,2.2],netMat);
+makeLabel('NEGOMBO FISH MARKET',[-48,3.55,29]);
+// Street-side hopper and tea stall
+box('food stall counter',[-27,.75,4],[4,.18,1.5],wood);
+box('food stall awning',[-27,2.3,4],[4.8,.18,2],red);
+for(const x of [-29,-27,-25]){cylinder('hopper basket',[x,1.05,4],.55,.25,white);sphere('coconut sambol bowl',[x,1.2,3.65],[.28,.1,.28],yellow);}
 makeLabel('LOCAL FOOD',[ -27,3.2,4]);
 // tuk tuk and bus
 vehicle=createTuk(5,23);createBus(53,42);vehicle.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));
