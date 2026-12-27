@@ -273,7 +273,7 @@ let speed=vehicleMode?13:6.5;
 let fx=Math.sin(yaw),fz=Math.cos(yaw);
 let dx=(fx*forward+Math.cos(yaw)*side)*speed*dt,dz=(fz*forward-Math.sin(yaw)*side)*speed*dt;
 if(mag>.05){target.position.x+=dx;target.position.z+=dz;if(!vehicleMode)player.rotation.y=Math.atan2(dx,dz);else vehicle.rotation.y=Math.atan2(dx,dz)}
-if(!vehicleMode){if(mag>.05){walkClock+=dt*10;const swing=Math.sin(walkClock)*.62;avatarParts[2].rotation.x=swing;avatarParts[3].rotation.x=-swing;avatarParts[4].rotation.x=-swing;avatarParts[5].rotation.x=swing;}else{for(const part of avatarParts)part.rotation.x=BABYLON.Scalar.Lerp(part.rotation.x,0,Math.min(1,dt*9));}}
+if(!vehicleMode){if(mag>.05){walkClock+=dt*10;const swing=Math.sin(walkClock)*.62;avatarParts[3].rotation.x=swing;avatarParts[4].rotation.x=-swing;avatarParts[5].rotation.x=-swing;avatarParts[6].rotation.x=swing;}else{for(const part of avatarParts)part.rotation.x=BABYLON.Scalar.Lerp(part.rotation.x,0,Math.min(1,dt*9));}}
 target.position.x=BABYLON.Scalar.Clamp(target.position.x,-88,88);target.position.z=BABYLON.Scalar.Clamp(target.position.z,-75,78);
 if(vehicleMode){player.position.copyFrom(vehicle.position);player.position.y=-10}
 let camTarget=new BABYLON.Vector3(target.position.x,vehicleMode?2.0:1.8,target.position.z);
