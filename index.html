@@ -177,7 +177,12 @@ function makeLabel(text,pos){let plane=BABYLON.MeshBuilder.CreatePlane('label',{
 function makeMarker(x,z,color,label){let stem=cylinder('marker',[x,1.25,z],.13,2.5,color);let orb=sphere('marker glow',[x,2.65,z],[.55,.55,.55],color);makeLabel(label,[x,3.7,z]);return {x,z,stem,orb}}
 function buildScene(){
 engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:!BABYLON.Engine.IsSupported || window.devicePixelRatio<2});engine.setHardwareScalingLevel(window.innerWidth<700?1.35:1);
-scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.48,.68,.75,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.0018;scene.fogColor=hex('#a8c9c7');
+scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.62,.79,.86,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.00115;scene.fogColor=hex('#c4d9d9');
+const skyDome=BABYLON.MeshBuilder.CreateSphere('Negombo tropical sky dome',{diameter:900,segments:32},scene);skyDome.isPickable=false;
+const skyTex=new BABYLON.DynamicTexture('tropical sky gradient',{width:512,height:512},scene,false),skyCtx=skyTex.getContext();
+const skyGrad=skyCtx.createLinearGradient(0,0,0,512);skyGrad.addColorStop(0,'#4b91c3');skyGrad.addColorStop(.48,'#a8d1df');skyGrad.addColorStop(.82,'#e6dfc7');skyGrad.addColorStop(1,'#f4d6a0');skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,512,512);
+for(let i=0;i<38;i++){const x=Math.random()*512,y=90+Math.random()*210;skyCtx.globalAlpha=.08+Math.random()*.1;skyCtx.fillStyle='#ffffff';skyCtx.beginPath();skyCtx.ellipse(x,y,18+Math.random()*45,3+Math.random()*8,0,0,Math.PI*2);skyCtx.fill();}skyCtx.globalAlpha=1;skyTex.update();
+const skyMat=new BABYLON.StandardMaterial('soft blue tropical sky',scene);skyMat.diffuseTexture=skyTex;skyMat.emissiveTexture=skyTex;skyMat.disableLighting=true;skyMat.backFaceCulling=false;skyDome.material=skyMat;skyDome.infiniteDistance=true;
 scene.environmentIntensity=.72;
 let light=new BABYLON.HemisphericLight('tropical sky fill',new BABYLON.Vector3(0,1,0),scene);light.intensity=.72;light.groundColor=hex('#6b806f');light.diffuse=hex('#d8edff');
 let sun=new BABYLON.DirectionalLight('warm coastal sunlight',new BABYLON.Vector3(-.45,-1,.25),scene);sun.position=new BABYLON.Vector3(35,65,-25);sun.intensity=1.45;
@@ -200,6 +205,7 @@ function makeSurfaceTexture(name,base,tones,kind){
 }
 const grassTexture=makeSurfaceTexture('island grass microtexture','#527b4d',['#355f3b','#6d914e','#9a9b59','#284d34','#c0a66a'],'grass');
 ground.material=grassTexture;ground.receiveShadows=true;shadows.addShadowCaster(ground);
+ground.position.y=-.08;
 let beach=box('beach',[0,-.25,69],[190,.35,38],sand);
 const sandTexture=makeSurfaceTexture('fine golden beach sand','#cbb27b',['#e4d09a','#a88f5f','#f0dfb2','#b9a16f'],'sand');
 sand.diffuseTexture=sandTexture.diffuseTexture;sand.specularColor=new BABYLON.Color3(.025,.025,.025);
@@ -221,6 +227,11 @@ scene.onBeforeRenderObservable.add(()=>{oceanFrame++;if(oceanFrame%2)return;cons
 for(let i=0;i<28;i++){const x=-88+i*6.5;const foam=sphere('shore wave foam',[x,-.59,87+Math.sin(i*1.7)*1.1],[2.5,.035,.18],white);foam.material.alpha=.42;}
 let shore=box('shoreline',[0,-.8,88],[190,.12,4],white);
 let mainRoad=box('coastal road',[0,-.24,37],[190,.16,9],road);
+const footpathMat=mat('warm concrete footpath','#b9b4a2');
+for(const side of [-1,1]){
+ box('village pedestrian footpath',[side*7.2,-.13,16],[2.2,.18,42],footpathMat);
+ for(let z=-2;z<36;z+=4)box('footpath paving joint',[side*7.2,-.035,z],[2.15,.018,.035],stone);
+}
 for(let x=-90;x<95;x+=12)box('road line',[x,-.14,37],[5,.025,.16],yellow);
 let villageRoad=box('village road',[15,-.23,0],[8,.16,80],road);
 const asphaltTexture=makeSurfaceTexture('weathered coastal asphalt','#343b3c',['#59605d','#202829','#77776a','#41494a'],'road');road.diffuseTexture=asphaltTexture.diffuseTexture;road.specularColor=new BABYLON.Color3(.025,.025,.025);
@@ -319,7 +330,7 @@ window.poi=[
 ];
 window.markers=window.poi.map((p,i)=>makeMarker(p.x,p.z,i===0?yellow:i===1?flower:i===2?white:i===3?water:blue,p.label));
 // Procedural articulated tourist avatar: separate head, torso, arms and legs with walk-cycle joints
-player=sphere('traveller root',[0,.9,12],[.05,.05,.05],white);player.isPickable=false;player.isVisible=false;
+player=sphere('traveller root',[-31,.9,-3],[.05,.05,.05],white);player.isPickable=false;player.isVisible=false;
 const skin=mat('traveller skin','#bd8b68'),shirt=gender==='female'?flower:blue,trousers=mat('traveller trousers','#263b4a'),shoes=mat('traveller shoes','#242322');
 const part=(mesh,x,y,z)=>{mesh.parent=player;mesh.position.set(x,y,z);avatarParts.push(mesh);return mesh};
 const torso=BABYLON.MeshBuilder.CreateCapsule('tourist jacket',{height:1.05,radius:.31,tessellation:12},scene);torso.material=shirt;avatarTorso=part(torso,0,.05,0);
@@ -331,7 +342,7 @@ const leftLeg=BABYLON.MeshBuilder.CreateCapsule('left walking leg',{height:.85,r
 const rightLeg=BABYLON.MeshBuilder.CreateCapsule('right walking leg',{height:.85,radius:.16,tessellation:10},scene);rightLeg.material=trousers;part(rightLeg,.19,-.78,0);
 const leftShoe=box('left tourist shoe',[0,0,0],[.25,.13,.42],shoes);part(leftShoe,-.19,-1.22,-.08);
 const rightShoe=box('right tourist shoe',[0,0,0],[.25,.13,.42],shoes);part(rightShoe,.19,-1.22,-.08);
-camera=new BABYLON.FreeCamera('game camera',new BABYLON.Vector3(0,4,-7),scene);camera.minZ=.1;camera.fov=.85;camera.inputs.clear();scene.activeCamera=camera;
+camera=new BABYLON.FreeCamera('game camera',new BABYLON.Vector3(-31,4,-10),scene);camera.minZ=.1;camera.fov=.78;camera.inputs.clear();scene.activeCamera=camera;
 const pipeline=new BABYLON.DefaultRenderingPipeline('Ceylon cinematic pipeline',true,scene,[camera]);pipeline.fxaaEnabled=true;pipeline.samples=1;pipeline.imageProcessingEnabled=true;pipeline.imageProcessing.toneMappingEnabled=true;pipeline.imageProcessing.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;pipeline.imageProcessing.exposure=1.05;pipeline.imageProcessing.contrast=1.12;pipeline.bloomEnabled=window.innerWidth>700;pipeline.bloomWeight=.08;pipeline.bloomKernel=32;pipeline.bloomThreshold=.9;
 scene.meshes.forEach(mesh=>{if(mesh!==ground&&mesh!==ocean)shadows.addShadowCaster(mesh)});
 scene.onBeforeRenderObservable.add(update);
@@ -393,7 +404,7 @@ if(!p){if(Math.hypot(player.position.x-vehicle.position.x,player.position.z-vehi
 if(!p.done){p.done=true;discoveries++;discovered.add(p.id);toast('DISCOVERED · '+p.title.toUpperCase());document.getElementById('missionTitle').textContent=discoveries<4?'Discovery complete!':'Negombo explorer';document.getElementById('missionText').textContent=discoveries<4?'Find another local experience around the coast.':'You explored the first destination. New regions are ready to unlock!';if(p.id==='food')foodTried=true;unlock();} }
 function unlock(){if(discoveries>=1)document.getElementById('destGalle').disabled=false;if(discoveries>=2)document.getElementById('destElla').disabled=false;if(discoveries>=3)document.getElementById('destYala').disabled=false}
 function setCamera(){firstPerson=!firstPerson;document.getElementById('viewBtn').innerHTML='CAMERA <b>'+(firstPerson?'FIRST':'THIRD')+'</b>';toast(firstPerson?'First-person view':'Third-person view')}
-function travel(id){let positions={destNegombo:[0,1,12],destGalle:[-20,1,35],destElla:[60,1,-45],destYala:[-65,1,-25]};if(id!=='destNegombo'&&document.getElementById(id).disabled){toast('Complete more discoveries to unlock this destination.');return}let p=positions[id];if(id==='destGalle')toast('Galle South Coast preview unlocked!');if(id==='destElla')toast('Ella Highlands preview unlocked!');if(id==='destYala')toast('Yala Safari preview unlocked!');player.position.set(p[0],p[1],p[2]);vehicleMode=false;firstPerson=false;document.getElementById('viewBtn').innerHTML='CAMERA <b>THIRD</b>';yaw=0}
+function travel(id){let positions={destNegombo:[-31,1,-3],destGalle:[-20,1,35],destElla:[60,1,-45],destYala:[-65,1,-25]};if(id!=='destNegombo'&&document.getElementById(id).disabled){toast('Complete more discoveries to unlock this destination.');return}let p=positions[id];if(id==='destGalle')toast('Galle South Coast preview unlocked!');if(id==='destElla')toast('Ella Highlands preview unlocked!');if(id==='destYala')toast('Yala Safari preview unlocked!');player.position.set(p[0],p[1],p[2]);vehicleMode=false;firstPerson=false;document.getElementById('viewBtn').innerHTML='CAMERA <b>THIRD</b>';yaw=0}
 function bind(){
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'||e.code==='Enter')interact();if(e.code==='KeyC')setCamera();if(e.code==='Escape')toast('Pause · Prototype')});
 window.addEventListener('keyup',e=>keys[e.code]=false);
