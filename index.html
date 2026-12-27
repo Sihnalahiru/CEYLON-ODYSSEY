@@ -184,6 +184,8 @@ player=sphere('traveller',[0,.9,12],[.7,1.8,.55],white);player.isPickable=false;
 let head=sphere('traveller head',[0,2.25,12],[.48,.5,.48],mat('skin','#bd8b68'));head.parent=player;head.position.set(0,.68,0);
 avatarTorso=box('traveller jacket',[0,1.45,12],[.78,.9,.42],gender==='female'?flower:blue);avatarTorso.parent=player;avatarTorso.position.set(0,.05,0);
 camera=new BABYLON.FreeCamera('game camera',new BABYLON.Vector3(0,4,-7),scene);camera.minZ=.1;camera.fov=.85;camera.inputs.clear();scene.activeCamera=camera;
+const pipeline=new BABYLON.DefaultRenderingPipeline('Ceylon cinematic pipeline',true,scene,[camera]);pipeline.fxaaEnabled=true;pipeline.samples=1;pipeline.imageProcessingEnabled=true;pipeline.imageProcessing.toneMappingEnabled=true;pipeline.imageProcessing.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;pipeline.imageProcessing.exposure=1.05;pipeline.imageProcessing.contrast=1.12;pipeline.bloomEnabled=window.innerWidth>700;pipeline.bloomWeight=.12;pipeline.bloomKernel=48;pipeline.bloomThreshold=.88;
+scene.meshes.forEach(mesh=>{if(mesh!==ground&&mesh!==ocean)shadows.addShadowCaster(mesh)});
 scene.onBeforeRenderObservable.add(update);
 engine.runRenderLoop(()=>{if(scene&&engine)scene.render()});
 window.addEventListener('resize',()=>engine.resize());
