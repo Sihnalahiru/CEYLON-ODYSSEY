@@ -52,7 +52,7 @@
  <div id="destinations" class="panel"><small>ISLAND DESTINATIONS</small><button class="dest" id="destNegombo">● Negombo Coast — Open</button><button class="dest" id="destGalle" disabled>🔒 Galle & South Coast</button><button class="dest" id="destElla" disabled>🔒 Ella Highlands</button><button class="dest" id="destYala" disabled>🔒 Yala Safari</button></div>
  <div id="prompt" class="panel">Press E to interact</div>
  <div id="toast" class="panel"></div>
- <div id="mobileControls"><div id="stick"><div id="nub"></div></div><div id="mobileBtns"><button class="mob" id="jumpBtn">↑</button><button class="mob" id="interactBtn">E</button><button class="mob" id="cameraBtn">CAM</button><button class="mob" id="rideBtn">RIDE</button></div></div>
+ <div id="mobileControls"><div id="stick"><div id="nub"></div></div><div id="mobileBtns"><button class="mob" id="jumpBtn">↑</button><button class="mob" id="interactBtn">E</button><button class="mob" id="cameraBtn">CAM</button><button class="mob" id="rideBtn">RIDE</button><button class="mob" id="throttleBtn">GAS</button><button class="mob" id="brakeBtn">BRAKE</button></div></div>
  <div id="bottom"><div id="actions"><button class="action" id="viewBtn">CAMERA <b>THIRD</b></button><button class="action" id="journalBtn">TRAVEL JOURNAL</button><button class="action" id="soundBtn">SOUND <b>ON</b></button></div><div id="maphint">WASD / ARROWS to move · E to interact<br>Drag screen to look around</div></div>
 </div>
 <script>
@@ -86,7 +86,7 @@ window.__babylonError = "";
 const canvas=document.getElementById('renderCanvas');
 const loading=document.getElementById('loading'), startScreen=document.getElementById('startScreen'), hud=document.getElementById('hud');
 let engine,scene,camera,player,vehicle,avatarTorso,avatarParts=[],vehicleMode=false,gender='male',firstPerson=false,started=false,walkClock=0;
-let yaw=0,pitch=.08,moveX=0,moveZ=0,keys={},discoveries=0,foodTried=false,rideDone=false,lookDrag=null,toastTimer, soundOn=true;
+let yaw=0,pitch=.08,moveX=0,moveZ=0,keys={},discoveries=0,foodTried=false,rideDone=false,lookDrag=null,toastTimer, soundOn=true,tukSpeed=0,tukSteer=0;
 const discovered=new Set();
 const mat=(name,color,rough=.8,emissive=null)=>{let m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.roughness=rough;if(emissive)m.emissiveColor=BABYLON.Color3.FromHexString(emissive);return m};
 const hex=(h)=>BABYLON.Color3.FromHexString(h);
@@ -138,6 +138,11 @@ add(box('front windscreen',[0,0,0],[1.22,.72,.055],glass),0,1.58,-.88);
 for(const xx of [-.72,.72]){add(box('windscreen pillar',[0,0,0],[.09,.9,.1],dark),xx,1.55,-.88);add(box('side window pillar',[0,0,0],[.08,.8,.1],dark),xx,1.7,.12);}
 add(box('dashboard',[0,0,0],[1.25,.13,.42],dark),0,1.28,-.55);
 add(box('passenger seat',[0,0,0],[1.12,.24,.65],dark),0,1.22,.48);
+const steering=new BABYLON.TransformNode('tuk steering assembly',scene);steering.parent=g;steering.position.set(0,1.42,-.58);
+const steeringRim=BABYLON.MeshBuilder.CreateTorus('steering wheel',{diameter:.48,thickness:.045,tessellation:24},scene);steeringRim.parent=steering;steeringRim.material=dark;steeringRim.rotation.x=Math.PI/2;
+const steeringHub=sphere('steering wheel hub',[0,0,0],[.13,.13,.13],yellow);steeringHub.parent=steering;
+for(let i=0;i<3;i++){const spoke=box('steering wheel spoke',[0,0,0],[.035,.035,.22],white);spoke.parent=steering;spoke.rotation.z=i*Math.PI*2/3;}
+const speedometer=cylinder('tuk speedometer housing',[0,0,0],.25,.08,dark,20);speedometer.parent=g;speedometer.position.set(0,1.43,-.39);speedometer.rotation.x=Math.PI/2;
 for(const [xx,zz] of [[-.88,-.76],[.88,-.76],[0,1.02]]){const tire=cylinder('rubber tyre',[0,0,0],.64,.24,tyre,24);tire.rotation.z=Math.PI/2;add(tire,xx,.48,zz);const rim=cylinder('metal wheel hub',[0,0,0],.31,.255,yellow,20);rim.rotation.z=Math.PI/2;add(rim,xx,.48,zz);}
 for(const xx of [-.48,.48]){const lamp=sphere('round headlight',[0,0,0],[.22,.2,.09],white);add(lamp,xx,1.12,-1.34);}
 const bumper=box('front chrome bumper',[0,0,0],[1.4,.1,.12],white);add(bumper,0,.72,-1.38);
@@ -269,17 +274,34 @@ let target=vehicleMode?vehicle:player;
 let forward=(keys['KeyW']||keys['ArrowUp']?1:0)-(keys['KeyS']||keys['ArrowDown']?1:0)+(-moveZ);
 let side=(keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0)+(moveX);
 let mag=Math.hypot(forward,side);if(mag>1){forward/=mag;side/=mag}
-let speed=vehicleMode?13:6.5;
 let fx=Math.sin(yaw),fz=Math.cos(yaw);
-let dx=(fx*forward+Math.cos(yaw)*side)*speed*dt,dz=(fz*forward-Math.sin(yaw)*side)*speed*dt;
-if(mag>.05){target.position.x+=dx;target.position.z+=dz;if(!vehicleMode)player.rotation.y=Math.atan2(dx,dz);else vehicle.rotation.y=Math.atan2(dx,dz)}
+let dx,dz;
+if(vehicleMode){
+ const throttle=(keys['KeyW']||keys['ArrowUp']?1:0)+(window.mobileThrottle||0);
+ const brake=(keys['KeyS']||keys['ArrowDown']?1:0)+(window.mobileBrake||0);
+ const steerInput=(keys['KeyA']||keys['ArrowLeft']?1:0)-(keys['KeyD']||keys['ArrowRight']?1:0);
+ tukSpeed+=throttle*12*dt;
+ tukSpeed-=brake*20*dt;
+ tukSpeed*=Math.pow(.985,dt*60);
+ tukSpeed=BABYLON.Scalar.Clamp(tukSpeed,-4,18);
+ const steer=steerInput+moveX;
+ tukSteer=BABYLON.Scalar.Lerp(tukSteer,steer,Math.min(1,dt*7));
+ if(Math.abs(tukSpeed)>.15){yaw+=tukSteer*dt*1.15*(tukSpeed>=0?1:-1);vehicle.rotation.y=yaw;}
+ dx=Math.sin(yaw)*tukSpeed*dt;dz=Math.cos(yaw)*tukSpeed*dt;
+ const wheel=vehicle.getChildTransformNodes().find(n=>n.name==='tuk steering assembly');if(wheel)wheel.rotation.z=-tukSteer*.55;
+ } else {
+ const speed=6.5;dx=(fx*forward+Math.cos(yaw)*side)*speed*dt;dz=(fz*forward-Math.sin(yaw)*side)*speed*dt;
+ }
+if(mag>.05&&!vehicleMode){target.position.x+=dx;target.position.z+=dz;player.rotation.y=Math.atan2(dx,dz);}
+if(vehicleMode){target.position.x+=dx;target.position.z+=dz;}
 if(!vehicleMode){if(mag>.05){walkClock+=dt*10;const swing=Math.sin(walkClock)*.62;avatarParts[3].rotation.x=swing;avatarParts[4].rotation.x=-swing;avatarParts[5].rotation.x=-swing;avatarParts[6].rotation.x=swing;}else{for(const part of avatarParts)part.rotation.x=BABYLON.Scalar.Lerp(part.rotation.x,0,Math.min(1,dt*9));}}
 target.position.x=BABYLON.Scalar.Clamp(target.position.x,-88,88);target.position.z=BABYLON.Scalar.Clamp(target.position.z,-75,78);
 if(vehicleMode){player.position.copyFrom(vehicle.position);player.position.y=-10}
 let camTarget=new BABYLON.Vector3(target.position.x,vehicleMode?2.0:1.8,target.position.z);
-let dist=firstPerson?0:vehicleMode?10:7;
-let height=firstPerson?1.55:vehicleMode?5:3.6;
+let dist=firstPerson?0:vehicleMode?8:7;
+let height=firstPerson?(vehicleMode?1.62:1.55):vehicleMode?4.2:3.6;
 let camX=target.position.x-Math.sin(yaw)*dist,camZ=target.position.z-Math.cos(yaw)*dist;
+if(firstPerson&&vehicleMode){camX+=Math.sin(yaw)*.12;camZ+=Math.cos(yaw)*.12;}
 camera.position.x=BABYLON.Scalar.Lerp(camera.position.x,camX,Math.min(1,dt*8));
 camera.position.y=BABYLON.Scalar.Lerp(camera.position.y,target.position.y+height,Math.min(1,dt*8));
 camera.position.z=BABYLON.Scalar.Lerp(camera.position.z,camZ,Math.min(1,dt*8));
@@ -289,13 +311,13 @@ let nearest=null,nd=999;
 for(let p of window.poi){let d=Math.hypot(target.position.x-p.x,target.position.z-p.z);if(d<nd){nd=d;nearest=p}}
 let prompt=document.getElementById('prompt');
 if(nearest&&nd<7&&!nearest.done){prompt.style.display='block';prompt.textContent='E  ·  '+nearest.title}else{prompt.style.display='none'}
-document.getElementById('status').innerHTML=`NEGOMBO COAST · ${vehicleMode?'TUK-TUK RIDE':'08:30 AM'}<br>EXPLORER LEVEL 01 · ${discoveries} / 5 DISCOVERIES`;
+document.getElementById('status').innerHTML=`NEGOMBO COAST · ${vehicleMode?'TUK-TUK '+Math.round(Math.abs(tukSpeed)*4)+' km/h':'08:30 AM'}<br>EXPLORER LEVEL 01 · ${discoveries} / 5 DISCOVERIES`;
 window.nearestPOI=nearest&&nd<7?nearest:null;
 }
 function interact(){
-if(vehicleMode){vehicleMode=false;player.position.copyFrom(vehicle.position);player.position.y=.9;toast('You left the tuk-tuk. Explore the village!');return}
+if(vehicleMode){vehicleMode=false;tukSpeed=0;player.position.copyFrom(vehicle.position);player.position.y=.9;toast('You left the tuk-tuk. Explore the village!');return}
 let p=window.nearestPOI;
-if(!p){if(Math.hypot(player.position.x-vehicle.position.x,player.position.z-vehicle.position.z)<5){vehicleMode=true;player.position.y=-10;toast('Tuk-tuk ride started! Use WASD or touch controls.');rideDone=true;return}toast('Explore the village to find an activity.');return}
+if(!p){if(Math.hypot(player.position.x-vehicle.position.x,player.position.z-vehicle.position.z)<5){vehicleMode=true;tukSpeed=0;yaw=vehicle.rotation.y;player.position.y=-10;toast('Tuk-tuk ride started! W accelerate · S brake · A/D steer');rideDone=true;return}toast('Explore the village to find an activity.');return}
 if(!p.done){p.done=true;discoveries++;discovered.add(p.id);toast('DISCOVERED · '+p.title.toUpperCase());document.getElementById('missionTitle').textContent=discoveries<4?'Discovery complete!':'Negombo explorer';document.getElementById('missionText').textContent=discoveries<4?'Find another local experience around the coast.':'You explored the first destination. New regions are ready to unlock!';if(p.id==='food')foodTried=true;unlock();} }
 function unlock(){if(discoveries>=1)document.getElementById('destGalle').disabled=false;if(discoveries>=2)document.getElementById('destElla').disabled=false;if(discoveries>=3)document.getElementById('destYala').disabled=false}
 function setCamera(){firstPerson=!firstPerson;document.getElementById('viewBtn').innerHTML='CAMERA <b>'+(firstPerson?'FIRST':'THIRD')+'</b>';toast(firstPerson?'First-person view':'Third-person view')}
@@ -304,6 +326,8 @@ function bind(){
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'||e.code==='Enter')interact();if(e.code==='KeyC')setCamera();if(e.code==='Escape')toast('Pause · Prototype')});
 window.addEventListener('keyup',e=>keys[e.code]=false);
 document.getElementById('viewBtn').onclick=setCamera;document.getElementById('cameraBtn').onclick=setCamera;document.getElementById('interactBtn').onclick=interact;document.getElementById('rideBtn').onclick=interact;
+const gas=document.getElementById('throttleBtn'),brake=document.getElementById('brakeBtn');window.mobileThrottle=0;window.mobileBrake=0;
+const hold=(el,key)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();window[key]=1;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>window[key]=0));};hold(gas,'mobileThrottle');hold(brake,'mobileBrake');
 document.getElementById('destNegombo').onclick=()=>travel('destNegombo');document.getElementById('destGalle').onclick=()=>travel('destGalle');document.getElementById('destElla').onclick=()=>travel('destElla');document.getElementById('destYala').onclick=()=>travel('destYala');
 document.getElementById('journalBtn').onclick=()=>toast('TRAVEL JOURNAL · '+discoveries+' discoveries recorded');
 document.getElementById('soundBtn').onclick=()=>{soundOn=!soundOn;document.getElementById('soundBtn').innerHTML='SOUND <b>'+(soundOn?'ON':'OFF')+'</b>';toast('Ambient sound '+(soundOn?'enabled':'disabled'))};
