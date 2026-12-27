@@ -28,7 +28,7 @@
 .action{background:var(--glass);color:white;border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:11px;cursor:pointer;backdrop-filter:blur(10px)}
 .action b{color:var(--gold)}
 #toast{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:15px 22px;display:none;text-align:center;font-weight:800;color:var(--gold);font-size:14px}
-#destinations{position:absolute;right:14px;top:83px;width:185px;padding:12px;pointer-events:auto}
+#destinations{position:absolute;right:14px;top:83px;width:185px;padding:12px;pointer-events:auto;max-height:55vh;overflow:auto}
 #destinations small{color:var(--mint);font-size:9px;letter-spacing:.2em;font-weight:800}
 .dest{display:block;width:100%;text-align:left;padding:9px 8px;margin-top:6px;border:1px solid #ffffff18;border-radius:8px;background:#ffffff09;color:#fff;font-size:11px;cursor:pointer}
 .dest:disabled{opacity:.35;cursor:not-allowed}.dest:not(:disabled):hover{border-color:var(--gold)}
@@ -38,7 +38,7 @@
 #mobileBtns{display:grid;grid-template-columns:repeat(2,56px);gap:8px;pointer-events:auto}
 .mob{height:52px;border-radius:50%;border:1px solid #ffffff55;background:#071d25c9;color:white;font-weight:800}
 #maphint{position:absolute;right:14px;bottom:75px;font-size:10px;color:#d7e4df;text-align:right;max-width:190px}
-@media(max-width:700px){#destinations{top:auto;bottom:170px;right:12px;width:150px;padding:9px}#destinations .dest{padding:7px;font-size:10px}#mission{top:76px;width:190px}#status{font-size:9px}#logo{font-size:11px}#mobileControls{display:flex}#bottom{bottom:10px}#actions{max-width:55%}.action{padding:9px;font-size:10px}#prompt{bottom:225px;font-size:10px}}
+@media(max-width:700px){#destinations{top:154px;bottom:auto;right:10px;width:145px;padding:8px;max-height:30vh}#destinations small{font-size:8px}#destinations .dest{padding:7px 6px;font-size:9px;margin-top:4px}#mission{top:154px;left:10px;width:calc(100vw - 175px);padding:10px}#mission strong{font-size:12px}#mission span{font-size:10px;line-height:1.35}#status{font-size:8px;padding:8px}#logo{font-size:10px;padding:10px}#topbar{left:10px;right:10px;top:10px}#mobileControls{display:flex;bottom:90px}#bottom{bottom:8px;left:10px;right:10px}#actions{max-width:72%;gap:5px}.action{padding:8px;font-size:9px}#maphint{display:none}#prompt{bottom:220px;font-size:10px}#stick{width:96px;height:96px}#nub{left:27px;top:27px}#mobileBtns{grid-template-columns:repeat(2,48px);gap:6px}.mob{height:46px}}
 </style>
 </head>
 <body>
@@ -93,7 +93,10 @@ const hex=(h)=>BABYLON.Color3.FromHexString(h);
 function box(name,pos,scale,material){let m=BABYLON.MeshBuilder.CreateBox(name,{width:scale[0],height:scale[1],depth:scale[2]},scene);m.position.set(...pos);m.material=material;return m}
 function cylinder(name,pos,diam,height,material,segments=12){let m=BABYLON.MeshBuilder.CreateCylinder(name,{diameter:diam,height,tessellation:segments},scene);m.position.set(...pos);m.material=material;return m}
 function sphere(name,pos,scale,material){let m=BABYLON.MeshBuilder.CreateSphere(name,{diameter:1,segments:12},scene);m.position.set(...pos);m.scaling.set(...scale);m.material=material;return m}
-function createTree(x,z,s=1){let trunk=cylinder('coconut trunk',[x,1.35*s,z],.28*s,2.7*s,wood);trunk.rotation.z=(Math.random()-.5)*.22;let crown=sphere('palm crown',[x,2.95*s,z],[1.6*s,.45*s,1.6*s],leaf);for(let i=0;i<7;i++){let a=i*Math.PI*2/7;let fr=sphere('palm frond',[x+Math.cos(a)*.7*s,2.9*s,z+Math.sin(a)*.7*s],[.34*s,.13*s,1.25*s],leaf);fr.rotation.y=-a;fr.rotation.z=.3+Math.random()*.3}return trunk}
+function createTree(x,z,s=1){
+let trunk=cylinder('coconut palm trunk',[x,1.65*s,z],.24*s,3.3*s,wood,10);trunk.rotation.z=(Math.random()-.5)*.16;
+for(let i=0;i<9;i++){let a=i*Math.PI*2/9, len=(1.45+Math.random()*.35)*s;let fr=sphere('palm frond',[x+Math.cos(a)*.72*s,3.12*s+Math.sin(i*1.7)*.12*s,z+Math.sin(a)*.72*s],[.13*s,.075*s,len],leaf);fr.rotation.y=-a;fr.rotation.x=.22;fr.rotation.z=Math.cos(a)*-.48;}
+let cocomat=mat('coconut','#6c4b2c');for(let i=0;i<3;i++){let a=i*2.1;sphere('coconut',[x+Math.cos(a)*.2*s,3.0*s,z+Math.sin(a)*.2*s],[.16*s,.16*s,.16*s],cocomat)}return trunk} 
 function makeBuilding(x,z,w,d,wallColor,roofColor,label){box(label+' walls',[x,1.45,z],[w,2.9,d],wallColor);let roof=box(label+' roof',[x,3.12,z],[w+0.35,.25,d+0.35],roofColor);roof.rotation.z=.04;box('door',[x,0.9,z-d/2-.015],[.75,1.8,.06],dark);for(let side of [-1,1])box('window',[x+side*w*.28,1.9,z-d/2-.03],[.55,.55,.06],glass)}
 function createTuk(x,z){let g=new BABYLON.TransformNode('Tuk tuk',scene);let body=box('tuk body',[0,0,0],[1.65,.85,2.35],red);body.parent=g;body.position.y=.95;let cabin=box('tuk canopy',[0,1.72,-.1],[1.48,.15,1.55],yellow);cabin.parent=g;let back=box('tuk back',[0,1.35,.55],[1.45,.85,.12],red);back.parent=g;let wind=box('windscreen',[0,1.35,-.91],[1.15,.65,.06],glass);wind.parent=g;for(let xx of [-.83,.83])for(let zz of [-.72,.78]){let w=cylinder('wheel',[xx,.48,zz],.52,.18,tyre,16);w.rotation.z=Math.PI/2;w.parent=g}let head=sphere('headlight',[0,.98,-1.2],[.34,.24,.12],yellow);head.parent=g;g.position.set(x,0,z);return g}
 function createBus(x,z){let g=new BABYLON.TransformNode('local bus',scene);let b=box('bus body',[0,1.25,0],[2.6,2.3,6.5],blue);b.parent=g;let roof=box('bus roof',[0,2.45,0],[2.62,.16,6.5],yellow);roof.parent=g;for(let side of [-1,1])for(let i=0;i<5;i++){let win=box('bus window',[side*1.31,1.8,-2.35+i*1.12],[.04,.75,.8],glass);win.parent=g}for(let xx of [-1.2,1.2])for(let zz of [-2.2,2.2]){let w=cylinder('bus wheel',[xx,.55,zz],.8,.25,tyre,16);w.rotation.z=Math.PI/2;w.parent=g}g.position.set(x,0,z);return g}
@@ -102,19 +105,22 @@ function makeLabel(text,pos){let plane=BABYLON.MeshBuilder.CreatePlane('label',{
 function makeMarker(x,z,color,label){let stem=cylinder('marker',[x,1.25,z],.13,2.5,color);let orb=sphere('marker glow',[x,2.65,z],[.55,.55,.55],color);makeLabel(label,[x,3.7,z]);return {x,z,stem,orb}}
 function buildScene(){
 engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
-scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.56,.78,.84,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.0025;scene.fogColor=hex('#a8c9c7');
-let light=new BABYLON.HemisphericLight('sky',new BABYLON.Vector3(0,1,0),scene);light.intensity=.85;let sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.35),scene);sun.position=new BABYLON.Vector3(30,70,-30);sun.intensity=1.15;
-grass=mat('tropical grass','#668c55');sand=mat('warm sand','#d9c28b');sea=mat('sea','#168da0',.3);road=mat('road','#484e4b');wood=mat('wood','#79533a');leaf=mat('palm green','#286b45');red=mat('tuk red','#c63e2e');yellow=mat('gold','#eab84f');dark=mat('dark','#292d2b');glass=mat('glass','#91c8d0',.2);tyre=mat('tyre','#171b1b');blue=mat('bus blue','#1d5985');white=mat('white','#f0e8d6');stone=mat('stone','#888b7d');flower=mat('flowers','#f0a7a2');water=mat('waterfall','#a9e5ec',.25);
-let ground=box('island ground',[0,-.4,0],[190,.8,190],grass);
+scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.48,.68,.75,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.0018;scene.fogColor=hex('#a8c9c7');
+let light=new BABYLON.HemisphericLight('sky',new BABYLON.Vector3(0,1,0),scene);light.intensity=.68;let sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.35),scene);sun.position=new BABYLON.Vector3(30,70,-30);sun.intensity=.82;
+grass=mat('tropical grass','#557b50');sand=mat('warm sand','#cdb78a');sea=mat('sea','#167f91',.22);road=mat('road','#484e4b');wood=mat('wood','#79533a');leaf=mat('palm green','#286b45');red=mat('tuk red','#c63e2e');yellow=mat('gold','#eab84f');dark=mat('dark','#292d2b');glass=mat('glass','#91c8d0',.2);tyre=mat('tyre','#171b1b');blue=mat('bus blue','#1d5985');white=mat('white','#f0e8d6');stone=mat('stone','#888b7d');flower=mat('flowers','#f0a7a2');water=mat('waterfall','#a9e5ec',.25);
+let ground=BABYLON.MeshBuilder.CreateGround('island terrain',{width:190,height:190,subdivisions:72},scene);
+let gpos=ground.getVerticesData(BABYLON.VertexBuffer.PositionKind),gidx=ground.getIndices();
+for(let i=0;i<gpos.length;i+=3){let x=gpos[i],z=gpos[i+2];let hill=Math.max(0,1-Math.abs(z+48)/52)*Math.max(0,1-Math.abs(x)/110);gpos[i+1]=hill*(1.2+Math.sin(x*.09)*.45+Math.cos(z*.11)*.35)+Math.sin(x*.035+z*.04)*.22;}
+ground.updateVerticesData(BABYLON.VertexBuffer.PositionKind,gpos);let normals=[];BABYLON.VertexData.ComputeNormals(gpos,gidx,normals);ground.updateVerticesData(BABYLON.VertexBuffer.NormalKind,normals);ground.material=grass;
 let beach=box('beach',[0,-.25,69],[190,.35,38],sand);
-let ocean=box('ocean',[0,-1.1,115],[500,.5,170],sea);
+let ocean=BABYLON.MeshBuilder.CreateGround('ocean surface',{width:500,height:180,subdivisions:32},scene);ocean.position.set(0,-.75,115);ocean.material=sea;
 let shore=box('shoreline',[0,-.8,88],[190,.12,4],white);
 let mainRoad=box('coastal road',[0,-.24,37],[190,.16,9],road);
 for(let x=-90;x<95;x+=12)box('road line',[x,-.14,37],[5,.025,.16],yellow);
 let villageRoad=box('village road',[15,-.23,0],[8,.16,80],road);
 for(let z=-37;z<39;z+=12)box('road line',[15,-.13,z],[.16,.025,5],white);
 // rolling green hills and inland ridges
-for(let i=0;i<26;i++){let x=(Math.random()-.5)*180,z=-35-Math.random()*60,r=5+Math.random()*12;let h=sphere('green hill',[x,-1.2,z],[r*2,r*.7,r*1.5],i%3?grass:leaf);h.position.y=-.3+Math.random()*1.5}
+for(let i=0;i<18;i++){let x=(Math.random()-.5)*170,z=-40-Math.random()*55,r=7+Math.random()*11;let h=sphere('distant forest hill',[x,.1,z],[r*2,r*.55,r*1.35],i%3?grass:leaf);}
 for(let i=0;i<60;i++){let x=(Math.random()-.5)*175,z=5+Math.random()*76;if(Math.abs(x)<12&&z<45)continue;createTree(x,z,.7+Math.random()*.7)}
 // fishing village
 makeBuilding(-24,12,10,8,white,red,'village house');makeBuilding(-40,23,9,7,white,yellow,'shop');makeBuilding(35,12,11,8,white,red,'guest house');makeBuilding(48,25,10,8,white,yellow,'cafe');
