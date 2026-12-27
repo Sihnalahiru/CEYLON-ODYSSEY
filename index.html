@@ -215,7 +215,8 @@ function showLoadError(message){
 function startGame(){
   try {
     if(!window.BABYLON) throw new Error('Babylon.js did not load. The in-app browser may be blocking the 3D engine CDN.');
-    if(!BABYLON.Engine.IsSupported()) throw new Error('WebGL is not available in this browser. Please open the game in Safari or Chrome and enable hardware acceleration.');
+    const webglSupported = (typeof BABYLON.Engine.IsSupported === 'function') ? BABYLON.Engine.IsSupported() : BABYLON.Engine.IsSupported;
+    if(!webglSupported) throw new Error('WebGL is not available in this browser. Please open the game in Safari or Chrome and enable hardware acceleration.');
     buildScene();
     bind();
     setTimeout(()=>{loading.style.opacity='0';setTimeout(()=>{loading.style.display='none';startScreen.style.display='flex'},650)},500);
