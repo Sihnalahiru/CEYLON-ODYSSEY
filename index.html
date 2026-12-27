@@ -111,7 +111,7 @@ function createTree(x,z,s=1){
    for(const side of [-1,1]){
     const spread=(.34+.22*Math.sin(t*Math.PI))*s;
     const end=new BABYLON.Vector3(px+Math.cos(a+side*1.02)*spread,py-.10*s,pz+Math.sin(a+side*1.02)*spread);
-    const leaflet=BABYLON.MeshBuilder.CreateTube('tapered palm leaflet',[new BABYLON.Vector3(px,py,pz),end],{path:[new BABYLON.Vector3(px,py,pz),end],radius:.032*s,tessellation:4,cap:BABYLON.Mesh.CAP_ROUND},scene);
+    const leaflet=BABYLON.MeshBuilder.CreateTube('tapered palm leaflet',{path:[new BABYLON.Vector3(px,py,pz),end],radius:.032*s,tessellation:4,cap:BABYLON.Mesh.CAP_ROUND},scene);
     leaflet.material=leaf;
    }
   }
