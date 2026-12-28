@@ -175,6 +175,27 @@ function createBus(x,z){let g=new BABYLON.TransformNode('local bus',scene);let b
 let grass,sand,sea,road,wood,leaf,red,yellow,dark,glass,tyre,blue,white,stone,flower,water;
 function makeLabel(text,pos){let plane=BABYLON.MeshBuilder.CreatePlane('label',{width:4,height:.8},scene);plane.position.set(...pos);plane.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;let dt=new BABYLON.DynamicTexture('labeltex',{width:512,height:128},scene,false);dt.hasAlpha=true;dt.drawText(text,18,82,'bold 42px Arial','#fff','transparent',true);let m=new BABYLON.StandardMaterial('labelmat',scene);m.diffuseTexture=dt;m.opacityTexture=dt;m.emissiveColor=hex('#ffffff');plane.material=m;return plane}
 function makeMarker(x,z,color,label){let stem=cylinder('marker',[x,1.25,z],.13,2.5,color);let orb=sphere('marker glow',[x,2.65,z],[.55,.55,.55],color);makeLabel(label,[x,3.7,z]);return {x,z,stem,orb}}
+
+// PBR-ready coastal scene helpers: shared materials and merged visual detailing.
+function makePBR(name,color,roughness=.82,metallic=0){
+ const m=new BABYLON.PBRMaterial(name,scene);m.albedoColor=hex(color);m.roughness=roughness;m.metallic=metallic;return m;
+}
+function addCoastalFacadeDetail(x,z,w,d,wall,roof,label){
+ const plaster=makePBR(label+' lime plaster','#e2d8bd',.92),terracotta=makePBR(label+' terracotta roof','#8e4934',.9),timber=makePBR(label+' weathered timber','#68452f',.88),glassPBR=makePBR(label+' window glass','#6c9ca4',.22);
+ const body=box(label+' detailed coastal facade',[x,1.5,z],[w,3,d],wall||plaster);body.material=plaster;
+ const roofMesh=box(label+' terracotta roof',[x,3.15,z],[w+1.1,.24,d+1.1],roof||terracotta);roofMesh.material=terracotta;roofMesh.rotation.z=.015;
+ for(const side of [-1,1]){
+  const awning=box(label+' deep veranda shade',[x,2.75,z+side*(d*.5+.55)],[w*.94,.16,1.25],timber);awning.material=timber;
+  for(const px of [x-w*.38,x+w*.38]){const post=cylinder(label+' timber veranda column',[px,1.38,z+side*(d*.5+.55)],.13,2.7,timber,12);post.material=timber;}
+ }
+ for(let i=0;i<4;i++){const tile=box(label+' roof tile rib',[x-w*.38+i*w*.25,3.29,z],[.045,.035,d+.8],timber);tile.material=timber;}
+ for(const px of [x-w*.27,x+w*.27]){
+  const frame=box(label+' timber window frame',[px,1.95,z-d*.5-.07],[.85,.92,.12],timber);frame.material=timber;
+  const pane=box(label+' reflective glass pane',[px,1.95,z-d*.5-.15],[.64,.68,.035],glassPBR);pane.material=glassPBR;
+  box(label+' window shutter left',[px-.48,1.95,z-d*.5-.17],[.16,.9,.08],timber);
+  box(label+' window shutter right',[px+.48,1.95,z-d*.5-.17],[.16,.9,.08],timber);
+ }
+}
 function buildScene(){
 engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:!BABYLON.Engine.IsSupported || window.devicePixelRatio<2});engine.setHardwareScalingLevel(window.innerWidth<700?1.35:1);
 scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.62,.79,.86,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.00115;scene.fogColor=hex('#c4d9d9');
@@ -258,6 +279,12 @@ for(let i=0;i<34;i++){
   for(let j=0;j<3;j++){const a=j*Math.PI*2/3;sphere('pink hibiscus flower',[x+Math.cos(a)*r*.48,.82*r,z+Math.sin(a)*r*.48],[.16,.08,.16],hibiscusMat);}
  }
 }
+// High-detail Negombo coastal streetscape: PBR facade dressing and continuous sidewalks.
+const facadeWhite=makePBR('Negombo sunwashed plaster','#e7ddc5',.94),facadeBlue=makePBR('Negombo faded coastal blue','#6c9691',.9),facadeCoral=makePBR('Negombo coral paint','#c77b61',.9);
+addCoastalFacadeDetail(-24,12,10,8,facadeWhite,null,'fishing family residence');
+addCoastalFacadeDetail(-40,23,9,7,facadeBlue,null,'coastal provisions shop');
+addCoastalFacadeDetail(35,12,11,8,facadeWhite,null,'coastal guest house');
+addCoastalFacadeDetail(48,25,10,8,facadeCoral,null,'seafood cafe');
 // Negombo-inspired fishing neighbourhood: homes, market frontage and harbour details
 makeBuilding(-24,12,10,8,white,red,'fishing family home');
 makeBuilding(-40,23,9,7,white,yellow,'coastal provisions shop');
