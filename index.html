@@ -304,6 +304,16 @@ function fishingBoat(x,z,rot){
  const inner=box('boat inner deck',[0,0,0],[1.18,.18,4.4],wood);inner.parent=g;inner.position.set(0,.28,0);
  for(const zz of [-1.25,0,1.25]){const seat=box('boat timber bench',[0,0,0],[1.3,.14,.2],yellow);seat.parent=g;seat.position.set(0,.42,zz);}
  const outrigger=box('fishing boat side rail',[0,0,0],[.08,.22,5.2],yellow);outrigger.parent=g;outrigger.position.set(.77,.28,0);
+ const portRail=box('fishing boat port rail',[0,0,0],[.08,.22,5.2],yellow);portRail.parent=g;portRail.position.set(-.77,.28,0);
+ // Working-boat details: mast, rigging, rolled sail, bow rope, engine and deck catch baskets.
+ const mast=cylinder('weathered fishing mast',[0,0,0],.075,3.25,wood,10);mast.parent=g;mast.position.set(0,1.78,-.45);
+ const boom=box('mast cross spar',[0,0,0],[2.1,.07,.08],wood);boom.parent=g;boom.position.set(0,2.7,-.45);
+ const sail=box('rolled cream sail',[0,0,0],[1.75,.18,.2],white);sail.parent=g;sail.position.set(0,2.53,-.45);
+ for(const side of [-1,1]){const stay=cylinder('mast rope stay',[0,0,0],.018,2.8,white,6);stay.parent=g;stay.position.set(side*.42,1.65,.1);stay.rotation.z=side*.25;}
+ const bowRope=cylinder('coiled bow mooring rope',[0,0,0],.045,.65,yellow,8);bowRope.parent=g;bowRope.position.set(0,.49,-2.25);bowRope.rotation.x=Math.PI/2;
+ const engine=box('small outboard motor',[0,0,0],[.34,.65,.42],dark);engine.parent=g;engine.position.set(0,.42,2.45);
+ for(const xx of [-.38,.38]){const basket=cylinder('woven fishing basket',[0,0,0],.25,.42,wood,10);basket.parent=g;basket.position.set(xx,.56,.95);}
+ const netBundle=box('folded green fishing net',[0,0,0],[.75,.12,.65],leaf);netBundle.parent=g;netBundle.position.set(0,.55,-1.55);
  hull.parent=g;hull.position.set(0,.22,0);
  g.position.set(x,0,z);g.rotation.y=rot;return g;
 }
@@ -320,7 +330,16 @@ for(const x of [-49.8,-48,-46.2]){
 }
 for(let i=0;i<4;i++){const crate=box('stacked fish crate',[-53+i*1.2,.42,32],[.9,.8,.9],wood);crate.rotation.y=.08*i;}
 const net=box('folded fishing net',[-43,1.15,29],[.12,1.3,2.2],netMat);
-makeLabel('NEGOMBO FISH MARKET',[-48,3.55,29]);
+ // Open netting panels with visible rope grid, plus hanging floats and market work gear.
+ for(let row=0;row<9;row++)for(let col=0;col<7;col++){
+  const yy=.62+row*.14,zz=28.05+col*.22;
+  const strand=box('fish net diamond weave',[-42.88,yy,zz],[.035,.025,.24],netMat);strand.rotation.x=.55;
+ }
+ for(let k=0;k<5;k++){const float=sphere('net cork float',[-42.75,.72+k*.22,27.95],[.11,.08,.08],yellow);}
+ for(let k=0;k<3;k++){const tub=cylinder('market blue fish tub',[-53+k*1.35,.43,27],.48,.62,blue,12);tub.material=blue;}
+ const scaleBase=box('fish weighing scale platform',[-44.7,1.05,31.6],[.8,.12,.65],dark);
+ cylinder('fish scale dial',[-44.7,1.42,31.6],.28,.12,white,16);
+ makeLabel('NEGOMBO FISH MARKET',[-48,3.55,29]);
 // Street-side hopper and tea stall
 box('food stall counter',[-27,.75,4],[4,.18,1.5],wood);
 box('food stall awning',[-27,2.3,4],[4.8,.18,2],red);
