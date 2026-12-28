@@ -350,6 +350,53 @@ box('food stall counter',[-27,.75,4],[4,.18,1.5],wood);
 box('food stall awning',[-27,2.3,4],[4.8,.18,2],red);
 for(const x of [-29,-27,-25]){cylinder('hopper basket',[x,1.05,4],.55,.25,white);sphere('coconut sambol bowl',[x,1.2,3.65],[.28,.1,.28],yellow);}
 makeLabel('LOCAL FOOD',[ -27,3.2,4]);
+// Negombo town-life bulk pass: kerbs, drains, lane markings, utility poles and harbour gear.
+const kerbMat=mat('sunlit concrete kerb','#aaa99b'),markMat=mat('worn road paint','#e5dfc9'),metalMat=mat('weathered galvanised metal','#697779'),ropeMat=mat('coir rope','#a78b5d');
+for(const side of [-1,1]){
+ box('continuous raised roadside kerb',[side*5.15,-.08,37],[.28,.28,190],kerbMat);
+ box('pedestrian footpath edge strip',[side*6.2,-.13,37],[1.8,.12,190],footpathMat);
+ for(let z=-48;z<118;z+=13){
+  box('worn coastal road centre dash',[0,-.145,z],[.13,.025,5.2],markMat);
+  box('roadside drain cover',[side*5.55,-.17,z],[.45,.08,2.2],metalMat);
+ }
+}
+for(let z=-35;z<105;z+=28){
+ const px=z%2? -12:15;
+ cylinder('concrete electricity pole',[px,5.2,z],.16,10.4,stone,10);
+ cylinder('utility cross arm',[px,9.8,z],.07,2.2,wood,8).rotation.z=Math.PI/2;
+ sphere('street lamp bulb',[px,8.9,z+1.1],[.16,.16,.16],yellow);
+}
+for(let z=-35;z<85;z+=28){
+ const wire=cylinder('overhead power cable',[0,0,0],.025,28,dark,6);wire.rotation.z=Math.PI/2;wire.position.set(1.5,9.45,z+14);
+}
+for(let i=0;i<12;i++){
+ const x=-76+i*13.5,z=43+Math.sin(i*1.9)*3;
+ const rock=sphere('harbour breakwater boulder',[x,-.05,z],[1.4,.7,1.1],stone);rock.rotation.y=i*.47;
+}
+for(let i=0;i<8;i++){
+ const x=-63+i*17,z=70+(i%2)*5;
+ const buoy=cylinder('painted harbour navigation buoy',[x,.15,z],.42,1.05,i%2?red:yellow,12);
+ sphere('buoy top float light',[x,.8,z],[.18,.18,.18],white);
+}
+for(let i=0;i<6;i++){
+ const x=-57+i*2.1;
+ const barrel=cylinder('fish market ice barrel',[x,.5,34.5],.42,1,blue,12);
+ for(let y=0;y<3;y++)box('barrel metal hoop',[x,.18+y*.3,34.5],[.84,.045,.84],metalMat);
+}
+for(let i=0;i<5;i++){
+ const x=-53+i*2.4;
+ const sack=sphere('market coir produce sack',[x,.45,25.3],[.48,.55,.38],ropeMat);
+ sack.rotation.z=(i-2)*.08;
+}
+for(let i=0;i<7;i++){
+ const x=31+i*2.5,z=27+(i%2)*2;
+ const planter=cylinder('street planter pot',[x,.35,z],.42,.7,terracotta,12);
+ sphere('planter tropical foliage',[x,.85,z],[.55,.55,.55],leaf);
+}
+for(let i=0;i<9;i++){
+ const x=-19+i*4.6,z=17+(i%3)*1.4;
+ const bollard=cylinder('village street bollard',[x,.45,z],.12,.9,yellow,10);
+}
 // tuk tuk and bus
 vehicle=createTuk(5,23);const localBus=createBus(53,42);
 const shelterMat=mat('bus shelter painted metal','#315c58'),benchMat=mat('bus stop bench wood','#79573a');
